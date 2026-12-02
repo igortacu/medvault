@@ -7,7 +7,7 @@ import mockDataService from './mockDatasetService';
 
 const BASE_URL: string =
   (import.meta as unknown as { env?: Record<string, string> }).env
-    ?.VITE_API_BASE_URL || '/api';
+    ?.VITE_API_BASE_URL || '/api/v1';
 
 const IS_MOCK = import.meta.env.MODE === 'mock';
 export const MOCK_CODE = '123456';
@@ -30,6 +30,8 @@ export interface SignupInput {
   phone: string;
   email: string;
   dateOfBirth: string; // YYYY-MM-DD
+  /** 13 digits; stored encrypted and used to find the patient's hospital records. */
+  idnp: string;
   password: string;
 }
 
@@ -60,7 +62,10 @@ async function post<T>(path: string, body?: unknown): Promise<T> {
       if (errors && typeof errors === 'object') throw new FieldErrors(errors);
     }
     // Deliberately generic: raw backend detail is never shown to the user.
-    throw new ApiError(`Request failed: POST ${path} (${res.status})`, res.status);
+    throw new ApiError(
+      `Request failed: POST ${path} (${res.status})`,
+      res.status
+    );
   }
   if (res.status === 204) return null as T;
   return res.json() as Promise<T>;
@@ -122,6 +127,7 @@ const realAuthApi: AuthApi = {
         phone: input.phone,
         email: input.email,
         date_of_birth: input.dateOfBirth,
+        idnp: input.idnp,
         password: input.password,
       })
     );
@@ -130,17 +136,22 @@ const realAuthApi: AuthApi = {
     post<User>('/auth/signup/verify', { challenge_id: challengeId, code }),
 
   async resendCode(challengeId) {
-    return toChallenge(await post('/auth/code/resend', { challenge_id: challengeId }));
+    return toChallenge(
+      await post('/auth/code/resend', { challenge_id: challengeId })
+    );
   },
 
   async requestPasswordReset(phone) {
     return toChallenge(await post('/auth/password-reset/request', { phone }));
   },
   async verifyPasswordReset(challengeId, code) {
-    const res = await post<{ reset_token: string }>('/auth/password-reset/verify', {
-      challenge_id: challengeId,
-      code,
-    });
+    const res = await post<{ reset_token: string }>(
+      '/auth/password-reset/verify',
+      {
+        challenge_id: challengeId,
+        code,
+      }
+    );
     return res.reset_token;
   },
   async confirmPasswordReset(resetToken, newPassword) {

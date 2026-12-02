@@ -26,6 +26,8 @@ from uuid import UUID
 import psycopg2
 from argon2 import PasswordHasher
 
+from app.auth import idnp
+
 DEV_PASSWORD = "Parola123!"  # meets the signup rules; dev only
 
 # --- demo people --------------------------------------------------------------
@@ -43,6 +45,17 @@ CAREGIVERS = [
 
 _P1, _P2, _P3 = (p[0] for p in PATIENTS)
 _C1, _C2 = (c[0] for c in CAREGIVERS)
+
+# Every account has an IDNP (migration 0014). The patients' match the institution
+# mock's fixtures (institution_mock/README.md), so connecting a hospital finds their
+# records; the caregivers' are known to no institution.
+IDNPS = {
+    _P1: "2001234567891",  # Maria Rusu
+    _P2: "2049011020012",  # Ion Popa
+    _P3: "2065062800135",  # Elena Ciobanu
+    _C1: "2085012000448",  # Andrei Rusu
+    _C2: "2090090500513",  # Daniela Munteanu
+}
 
 # Caregiver links: (id, patient, caregiver_or_None, invited_first, invited_last, invited_phone, status)
 LINKS = [
@@ -144,6 +157,16 @@ def seed_users_and_profiles(cur, ph: PasswordHasher) -> None:
               WHERE medvault.users.email LIKE '%%@users.invalid'
             """,
             (str(uid), first, last, phone, demo_email(first, last), dob, pw_hash),
+        )
+        # Accounts seeded before 0014 get their IDNP once; a set IDNP never changes.
+        ciphertext, key_version = idnp.encrypt(IDNPS[uid])
+        cur.execute(
+            """
+            UPDATE medvault.users
+            SET idnp_ciphertext = %s, idnp_key_version = %s, idnp_hash = %s
+            WHERE id = %s AND idnp_hash IS NULL
+            """,
+            (ciphertext, key_version, idnp.lookup_hash(IDNPS[uid]), str(uid)),
         )
 
     for uid, _f, _l, _p, _d, weight, height in PATIENTS:

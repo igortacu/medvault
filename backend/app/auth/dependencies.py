@@ -77,3 +77,14 @@ async def get_request_context(session_id: str | None = Cookie(default=None)):
             raise
         else:
             await db.commit()
+
+
+def vault_patient_id(ctx: RequestContext) -> UUID:
+    """Whose vault a request reads or writes: the patient the caller switched to with
+    POST /api/v1/caregivers/vault/switch, else the caller's own.
+
+    It comes from the session, never from the URL, so requests carry no user ids. The
+    switch only verified a link when it was made; every data route still checks the
+    caregiver's permission for the category on each request."""
+    acting = getattr(ctx, "acting_patient_id", None)
+    return UUID(str(acting or ctx.user_id))

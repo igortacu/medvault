@@ -26,12 +26,15 @@ function ProfileDetails({
   sinceLabel,
   since,
   onEdit,
+  idnpMasked,
 }: {
   profile: PatientProfile;
   sinceLabel: string;
   since: string;
   /** Shown only on the user's own profile. */
   onEdit?: () => void;
+  /** The account's IDNP, masked by the backend; undefined hides the row. */
+  idnpMasked?: string | null;
 }) {
   const { t } = useTranslation('profile');
   return (
@@ -73,8 +76,18 @@ function ProfileDetails({
             {formatDate(since)}
           </dd>
         </div>
+        {idnpMasked !== undefined && (
+          <div>
+            <dt className="text-xs text-ink-400">{t('idnp')}</dt>
+            <dd className="font-mono text-sm font-medium text-ink-900">
+              {idnpMasked ?? t('idnpMissing')}
+            </dd>
+          </div>
+        )}
       </dl>
-      <p className="mt-4 text-xs text-ink-400">{t('idnpNotStored')}</p>
+      {idnpMasked !== undefined && (
+        <p className="mt-4 text-xs text-ink-400">{t('idnpHint')}</p>
+      )}
     </Card>
   );
 }
@@ -199,6 +212,7 @@ function Profile() {
             sinceLabel={t('memberSince')}
             since={currentUser.created_at}
             onEdit={() => setIsEditing(true)}
+            idnpMasked={currentUser.idnp_masked ?? null}
           />
         ))}
 

@@ -1,11 +1,39 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
+import i18n from '../../i18n';
 import {
+  idnpChecksumOk,
   normalizeEmail,
   normalizePhone,
   validateConfirm,
   validateDob,
+  validateIdnp,
   validateName,
 } from './signupRules.ts';
+
+// The IDNP expectations below are the English wording.
+beforeAll(async () => {
+  await i18n.changeLanguage('en');
+});
+
+describe('validateIdnp', () => {
+  it('accepts a valid IDNP, ignoring spaces', () => {
+    expect(validateIdnp('2001234567891')).toBeNull();
+    expect(validateIdnp('2001 2345 67891')).toBeNull();
+  });
+
+  it('rejects empty, non-digit, wrong-length and bad-checksum values', () => {
+    expect(validateIdnp('')).toMatch(/enter/i);
+    expect(validateIdnp('20012345678a1')).toMatch(/digits/i);
+    expect(validateIdnp('123')).toMatch(/13/);
+    expect(validateIdnp('2001234567890')).toMatch(/valid/i);
+  });
+
+  it('computes the control digit like the backend', () => {
+    // Weights 7, 3, 1 over the first 12 digits, sum mod 10.
+    expect(idnpChecksumOk('2049011020012')).toBe(true);
+    expect(idnpChecksumOk('2049011020013')).toBe(false);
+  });
+});
 
 describe('validateName', () => {
   it('accepts letters, Romanian diacritics, hyphens and apostrophes', () => {

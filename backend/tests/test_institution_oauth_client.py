@@ -9,8 +9,15 @@ from types import SimpleNamespace
 from urllib.parse import parse_qs, urlparse
 from uuid import UUID, uuid4
 
+import base64 as _b64
+import datetime as _dt
+
 import httpx
 from cryptography.fernet import Fernet
+
+from app.auth import idnp as idnp_store
+from app.crypto import metadata as metadata_crypto
+from app.models.user import User
 
 from institution_mock.app import ACCESS_LOG, FIXTURE_DATA, RUNTIME
 from institution_mock.app import app as mock_app
@@ -18,6 +25,30 @@ from institution_mock.app import app as mock_app
 integration = importlib.import_module("app.institutions.router")
 INSTITUTION_ID = "imsp-scr-t-mosneaga"
 USER_ID = "11111111-1111-1111-1111-111111111111"
+# Maria Rusu, the shared dev patient of the mock's fixtures.
+DEV_IDNP = "2001234567891"
+
+
+def use_test_metadata_keys():
+    """Point the metadata keyring (which encrypts IDNPs) at a throwaway key."""
+    os.environ["METADATA_ENCRYPTION_KEYS"] = '{"1": "%s"}' % _b64.b64encode(
+        bytes([3]) * 32
+    ).decode()
+    os.environ.pop("METADATA_ENCRYPTION_KEY_VERSION", None)
+    metadata_crypto.reset_cache()
+
+
+def make_user(idnp=DEV_IDNP, first="Maria", last="Rusu", dob=_dt.date(1958, 3, 14)):
+    """A signed-in account as the connect routes read it: IDNP encrypted at rest."""
+    use_test_metadata_keys()
+    user = SimpleNamespace(
+        id=UUID(USER_ID), first_name=first, last_name=last, date_of_birth=dob,
+        idnp_ciphertext=None, idnp_key_version=None, idnp_hash=None,
+    )
+    if idnp is not None:
+        user.idnp_ciphertext, user.idnp_key_version = idnp_store.encrypt(idnp)
+        user.idnp_hash = idnp_store.lookup_hash(idnp)
+    return user
 
 
 class FakeRedis:
@@ -41,9 +72,10 @@ class FakeScalars:
 
 
 class FakeDB:
-    def __init__(self, *results, institutions=()):
+    def __init__(self, *results, institutions=(), user=None):
         self.results = list(results)
         self.institutions = list(institutions)
+        self.user = user if user is not None else make_user()
         self.added = []
         self.audit_actions = []
 
@@ -51,7 +83,11 @@ class FakeDB:
     def last_added(self):
         return self.added[-1]
 
-    async def scalar(self, _statement):
+    async def scalar(self, statement):
+        # The signed-in account is looked up by entity; everything else comes in order.
+        descriptions = getattr(statement, "column_descriptions", None) or [{}]
+        if descriptions[0].get("entity") is User:
+            return self.user
         return self.results.pop(0) if self.results else None
 
     async def scalars(self, _statement):
@@ -134,7 +170,10 @@ class InstitutionOAuthClientTests(unittest.IsolatedAsyncioTestCase):
                     "state": "state-value",
                     "code_challenge": challenge,
                     "code_challenge_method": "S256",
-                    "idnp": "2001234567890",
+                    "idnp": DEV_IDNP,
+                    "given_name": "Maria",
+                    "family_name": "Rusu",
+                    "birth_date": "1958-03-14",
                 },
             )
             authorized = await client.get(
@@ -162,7 +201,7 @@ class InstitutionOAuthClientTests(unittest.IsolatedAsyncioTestCase):
         dev_patient = next(
             f"Patient/{p['id']}"
             for p in FIXTURE_DATA[INSTITUTION_ID]["Patient"]
-            if p["identifier"][0]["value"] == "2001234567890"
+            if p["identifier"][0]["value"] == DEV_IDNP
         )
         self.assertEqual(
             observations.json()["total"],
@@ -187,20 +226,62 @@ class InstitutionOAuthClientTests(unittest.IsolatedAsyncioTestCase):
         ) as client:
             result = await integration.connect_institution(
                 self.institution.id,
-                integration.ConnectRequest(
-                    idnp="2001234567890",
-                    consent_text_version="2026-09",
-                ),
+                integration.ConnectRequest(consent_text_version="2026-09"),
                 context,
                 client,
             )
 
         stored = next(iter(integration.redis_client.values.values()))[1]
-        self.assertNotIn("2001234567890", stored)
+        self.assertNotIn(DEV_IDNP, stored)
         self.assertIn("code_verifier", stored)
         self.assertEqual(result.connection_id, db.last_added.id)
         self.assertEqual(db.last_added.status, "authorizing")
         self.assertEqual(db.audit_actions, ["connection.requested"])
+
+    async def test_connect_sends_the_accounts_own_identity(self):
+        db = FakeDB(self.institution, None)
+        context = SimpleNamespace(user_id=USER_ID, db=db)
+        sent = []
+
+        async def record(request):
+            await request.aread()
+            sent.append(request)
+            return await httpx.ASGITransport(app=mock_app).handle_async_request(request)
+
+        transport = httpx.MockTransport(record)
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://institution-mock", follow_redirects=False
+        ) as client:
+            await integration.connect_institution(
+                self.institution.id,
+                integration.ConnectRequest(consent_text_version="2026-09"),
+                context,
+                client,
+            )
+
+        form = parse_qs(sent[0].content.decode())
+        self.assertEqual(form["idnp"], [DEV_IDNP])
+        self.assertEqual(form["given_name"], ["Maria"])
+        self.assertEqual(form["family_name"], ["Rusu"])
+        self.assertEqual(form["birth_date"], ["1958-03-14"])
+
+    def test_connect_rejects_an_idnp_from_the_client(self):
+        for model in (integration.ConnectRequest, integration.ConnectPublicRequest):
+            with self.assertRaises(ValueError):
+                model(idnp="0549206992192", consent_text_version="2026-10")
+
+    async def test_account_without_idnp_cannot_connect(self):
+        db = FakeDB(self.institution, None, user=make_user(idnp=None))
+        context = SimpleNamespace(user_id=USER_ID, db=db)
+        with self.assertRaises(integration.HTTPException) as raised:
+            await integration.connect_institution(
+                self.institution.id,
+                integration.ConnectRequest(consent_text_version="2026-09"),
+                context,
+                None,
+            )
+        self.assertEqual(raised.exception.status_code, 409)
+        self.assertEqual(db.added, [])
 
     async def _connect_public(self, db, institution_ids=None):
         context = SimpleNamespace(user_id=USER_ID, db=db)
@@ -212,7 +293,6 @@ class InstitutionOAuthClientTests(unittest.IsolatedAsyncioTestCase):
         ) as client:
             return await integration.connect_public_institutions(
                 integration.ConnectPublicRequest(
-                    idnp="2001234567890",
                     consent_text_version="2026-10",
                     institution_ids=institution_ids,
                 ),
@@ -241,7 +321,7 @@ class InstitutionOAuthClientTests(unittest.IsolatedAsyncioTestCase):
 
         states = self._states()
         self.assertTrue(all(s["batch"] for s in states))
-        self.assertNotIn("2001234567890", json.dumps(states))
+        self.assertNotIn(DEV_IDNP, json.dumps(states))
         # The first institution's callback hands on to the second, which ends
         # the chain.
         tails = [s["next_url"] for s in states]
@@ -265,7 +345,6 @@ class InstitutionOAuthClientTests(unittest.IsolatedAsyncioTestCase):
     def test_connect_public_rejects_an_empty_selection(self):
         with self.assertRaises(ValueError):
             integration.ConnectPublicRequest(
-                idnp="2001234567890",
                 consent_text_version="2026-10",
                 institution_ids=[],
             )

@@ -72,7 +72,7 @@
         "url": "Binary/bin-0001",
         "title": "Examen biochimic al sângelui",
         "size": 3956,
-        "hash": "rNlLthA337W2Z42Mxpl2lJQJ1Ug="
+        "hash": "X63QNzkJJZLeral6+0KaYxoi30g="
       }
     ]
   },
@@ -123,7 +123,7 @@
         "url": "Binary/bin-0002",
         "title": "Radiografia articulației genunchiului drept",
         "size": 2545,
-        "hash": "QinasHy7eraH8SMJBWU8zvU7IM8="
+        "hash": "MBF2Dl1ALwEMFaxkDB3hBgk8FSw="
       }
     ]
   },
@@ -208,7 +208,7 @@
         "url": "Binary/bin-0005",
         "title": "Examen biochimic al sângelui",
         "size": 4413,
-        "hash": "117CMTEZ7b7qtaQO8KTtn2kx6Wc="
+        "hash": "q8DBJkSxmmXYk3a7DyZL9C/9QAA="
       }
     ]
   },
@@ -259,7 +259,7 @@
         "url": "Binary/bin-0007",
         "title": "Fibroesofagogastroduodenoscopie",
         "size": 2549,
-        "hash": "cMuRALaPydFpxEt0s6aw/OhRhdY="
+        "hash": "Euzz2W8nngZkvo1uwJGOgretja4="
       }
     ]
   },
@@ -310,7 +310,7 @@
         "url": "Binary/bin-0011",
         "title": "Ecografia glandei tiroide",
         "size": 2519,
-        "hash": "28laOEiTb+weNqDdS3Sd5GnP3no="
+        "hash": "fIdVIGYnIq+6Pxi7MR+F98kk35o="
       }
     ]
   },
@@ -379,7 +379,7 @@
         "url": "Binary/bin-0012",
         "title": "Hemoleucogramă completă",
         "size": 3394,
-        "hash": "8d+wes/I6adw0kHZnYmIxAlkrDw="
+        "hash": "c9FFpOe5xSmESpaSTM4kg0bQkOk="
       }
     ]
   },
@@ -448,7 +448,165 @@
         "url": "Binary/bin-0015",
         "title": "Profil hormonal tiroidian",
         "size": 3463,
-        "hash": "kFOcdUhODPKhSKLLzmTKMnshU/E="
+        "hash": "53AxIL2XbI3ImzKidRj26namBAk="
+      }
+    ]
+  },
+  {
+    "resourceType": "DiagnosticReport",
+    "id": "dr-0008",
+    "meta": {
+      "source": "urn:medvault:institution:medpark"
+    },
+    "status": "final",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "urn:medvault:document-type",
+            "code": "blood_test"
+          },
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+            "code": "LAB"
+          }
+        ]
+      }
+    ],
+    "code": {
+      "text": "Hemoleucogramă completă"
+    },
+    "effectiveDateTime": "2026-01-13T08:40:00Z",
+    "issued": "2026-01-13T14:00:00Z",
+    "performer": [
+      {
+        "display": "Dr. Gabriel Bejenaru"
+      }
+    ],
+    "result": [
+      {
+        "reference": "Observation/obs-0029",
+        "display": "Hemoglobină"
+      },
+      {
+        "reference": "Observation/obs-0030",
+        "display": "Leucocite"
+      },
+      {
+        "reference": "Observation/obs-0031",
+        "display": "Eritrocite"
+      },
+      {
+        "reference": "Observation/obs-0032",
+        "display": "Trombocite"
+      },
+      {
+        "reference": "Observation/obs-0033",
+        "display": "Hematocrit"
+      },
+      {
+        "reference": "Observation/obs-0034",
+        "display": "VSH"
+      }
+    ],
+    "conclusion": "Toți parametrii determinați se află în limitele valorilor de referință.",
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Medicină de laborator"
+      }
+    ],
+    "encounter": {
+      "reference": "Encounter/enc-0008"
+    },
+    "subject": {
+      "reference": "Patient/pat-71498"
+    },
+    "presentedForm": [
+      {
+        "contentType": "application/pdf",
+        "language": "ro",
+        "url": "Binary/bin-0018",
+        "title": "Hemoleucogramă completă",
+        "size": 4098,
+        "hash": "gsKILbLUQJUf0lNGPVXX4Cx/9jI="
+      }
+    ]
+  },
+  {
+    "resourceType": "DiagnosticReport",
+    "id": "dr-0009",
+    "meta": {
+      "source": "urn:medvault:institution:medpark"
+    },
+    "status": "final",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "urn:medvault:document-type",
+            "code": "biochemistry_report"
+          },
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+            "code": "LAB"
+          }
+        ]
+      }
+    ],
+    "code": {
+      "text": "Examen biochimic al sângelui"
+    },
+    "effectiveDateTime": "2026-03-31T08:20:00Z",
+    "issued": "2026-03-31T14:00:00Z",
+    "performer": [
+      {
+        "display": "Dr. Victor Țurcanu"
+      }
+    ],
+    "result": [
+      {
+        "reference": "Observation/obs-0035",
+        "display": "Glucoză"
+      },
+      {
+        "reference": "Observation/obs-0036",
+        "display": "Creatinină"
+      },
+      {
+        "reference": "Observation/obs-0037",
+        "display": "Uree"
+      },
+      {
+        "reference": "Observation/obs-0038",
+        "display": "Colesterol total"
+      },
+      {
+        "reference": "Observation/obs-0039",
+        "display": "ALT"
+      }
+    ],
+    "conclusion": "Valori în afara intervalului de referință: Glucoză (L), ALT (L). Se recomandă consultația medicului curant.",
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Medicină de laborator"
+      }
+    ],
+    "encounter": {
+      "reference": "Encounter/enc-0009"
+    },
+    "subject": {
+      "reference": "Patient/pat-71498"
+    },
+    "presentedForm": [
+      {
+        "contentType": "application/pdf",
+        "language": "ro",
+        "url": "Binary/bin-0021",
+        "title": "Examen biochimic al sângelui",
+        "size": 3943,
+        "hash": "28xuholfkHoNg4L4im105gard8g="
       }
     ]
   }

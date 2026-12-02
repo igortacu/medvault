@@ -53,9 +53,8 @@ function CaregiverDetail() {
     return map;
   }, [caregiver]);
 
-  const [granted, setGranted] = useState<Record<DataCategory, boolean>>(
-    initialGranted
-  );
+  const [granted, setGranted] =
+    useState<Record<DataCategory, boolean>>(initialGranted);
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -116,18 +115,14 @@ function CaregiverDetail() {
         <h1 className="font-display text-xl font-semibold text-ink-900">
           {t('detail.title')}
         </h1>
-        <p className="mt-1 text-sm text-ink-400">
-          {t('detail.subtitle')}
-        </p>
+        <p className="mt-1 text-sm text-ink-400">{t('detail.subtitle')}</p>
 
         <div className="mt-6">
           <EmptyState
             icon={<ShieldCheck size={32} />}
             title={t('detail.emptyTitle')}
             description={t('detail.emptyDescription')}
-            action={
-              currentUser && <AddCaregiverModal patientId={currentUser.id} />
-            }
+            action={currentUser && <AddCaregiverModal />}
           />
         </div>
       </div>
@@ -139,9 +134,7 @@ function CaregiverDetail() {
       <h1 className="font-display text-xl font-semibold text-ink-900">
         {t('detail.title')}
       </h1>
-      <p className="mt-1 text-sm text-ink-400">
-        {t('detail.subtitle')}
-      </p>
+      <p className="mt-1 text-sm text-ink-400">{t('detail.subtitle')}</p>
 
       <Card className="mt-6 flex items-center gap-4">
         <Avatar name={caregiver.name} size="lg" />

@@ -9,12 +9,12 @@ from app.main import app
 
 
 CATEGORY_PATHS = {
-    "/diagnostics",
-    "/prescriptions",
-    "/certificates",
-    "/analyses",
-    "/other-med-info",
-    "/patient-info",
+    "/api/v1/diagnostics",
+    "/api/v1/prescriptions",
+    "/api/v1/certificates",
+    "/api/v1/analyses",
+    "/api/v1/other-med-info",
+    "/api/v1/patient-info",
 }
 
 

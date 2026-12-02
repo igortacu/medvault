@@ -225,7 +225,7 @@
           "url": "Binary/bin-0009",
           "title": "Rețetă",
           "size": 2588,
-          "hash": "exI1NuKzKBq96mLC8xYlI50Gi68="
+          "hash": "XddJ0tsNYdzVnEt2Qo+xOam3bwI="
         }
       }
     ],
@@ -308,7 +308,7 @@
           "url": "Binary/bin-0010",
           "title": "Rețetă",
           "size": 2588,
-          "hash": "yz8d0AECy8O1Z+WDuFokIcDKJD8="
+          "hash": "CQbA01l7iX1DBBae5iEEFHJRaCA="
         }
       }
     ],
@@ -391,7 +391,7 @@
           "url": "Binary/bin-0014",
           "title": "Rețetă",
           "size": 2590,
-          "hash": "1B3FXRaSqQcDMkpVpcoHdOWJ84k="
+          "hash": "U+PJ3B4n63684Jgig53i4MsOiyE="
         }
       }
     ],
@@ -474,7 +474,7 @@
           "url": "Binary/bin-0015",
           "title": "Rețetă",
           "size": 2588,
-          "hash": "TBs3MHeP83RkYCpZoDxZpO8dOXA="
+          "hash": "o8FRAnRpBe4MrecOHXb98Rqlo8w="
         }
       }
     ],
@@ -495,6 +495,172 @@
     },
     "subject": {
       "reference": "Patient/pat-51020"
+    }
+  },
+  {
+    "resourceType": "MedicationRequest",
+    "id": "mr-0007",
+    "meta": {
+      "source": "urn:medvault:institution:terramed"
+    },
+    "status": "completed",
+    "intent": "order",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "urn:medvault:document-type",
+            "code": "prescription"
+          }
+        ]
+      }
+    ],
+    "medicationCodeableConcept": {
+      "text": "Omeprazolum capsule 20 mg (Omez)",
+      "coding": [
+        {
+          "system": "http://www.whocc.no/atc",
+          "code": "A02BC01",
+          "display": "Omeprazolum"
+        }
+      ]
+    },
+    "authoredOn": "2026-01-23",
+    "requester": {
+      "display": "Dr. Sergiu Rusu"
+    },
+    "dosageInstruction": [
+      {
+        "text": "1 capsulă dimineața, înainte de masă"
+      }
+    ],
+    "dispenseRequest": {
+      "validityPeriod": {
+        "start": "2026-01-23",
+        "end": "2026-02-22"
+      }
+    },
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Gastroenterologie"
+      },
+      {
+        "url": "urn:medvault:prescription-form",
+        "valueString": "Rețetă (formular nr. 1)"
+      },
+      {
+        "url": "urn:medvault:original-document",
+        "valueAttachment": {
+          "contentType": "application/pdf",
+          "language": "ro",
+          "url": "Binary/bin-0020",
+          "title": "Rețetă",
+          "size": 2600,
+          "hash": "LaJQQWe/vFLIYbPyYJGJCZLXuts="
+        }
+      }
+    ],
+    "reasonCode": [
+      {
+        "text": "Gastrită cronică, neprecizată",
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/icd-10",
+            "code": "K29.5",
+            "display": "Gastrită cronică, neprecizată"
+          }
+        ]
+      }
+    ],
+    "encounter": {
+      "reference": "Encounter/enc-0010"
+    },
+    "subject": {
+      "reference": "Patient/pat-56703"
+    }
+  },
+  {
+    "resourceType": "MedicationRequest",
+    "id": "mr-0008",
+    "meta": {
+      "source": "urn:medvault:institution:terramed"
+    },
+    "status": "completed",
+    "intent": "order",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "urn:medvault:document-type",
+            "code": "prescription"
+          }
+        ]
+      }
+    ],
+    "medicationCodeableConcept": {
+      "text": "Omeprazolum capsule 20 mg (Omez)",
+      "coding": [
+        {
+          "system": "http://www.whocc.no/atc",
+          "code": "A02BC01",
+          "display": "Omeprazolum"
+        }
+      ]
+    },
+    "authoredOn": "2026-03-06",
+    "requester": {
+      "display": "Dr. Sergiu Rusu"
+    },
+    "dosageInstruction": [
+      {
+        "text": "1 capsulă dimineața, înainte de masă"
+      }
+    ],
+    "dispenseRequest": {
+      "validityPeriod": {
+        "start": "2026-03-06",
+        "end": "2026-04-05"
+      }
+    },
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Gastroenterologie"
+      },
+      {
+        "url": "urn:medvault:prescription-form",
+        "valueString": "Rețetă (formular nr. 1)"
+      },
+      {
+        "url": "urn:medvault:original-document",
+        "valueAttachment": {
+          "contentType": "application/pdf",
+          "language": "ro",
+          "url": "Binary/bin-0021",
+          "title": "Rețetă",
+          "size": 2600,
+          "hash": "Uig6/2sDJ89JsXEE5vVECDNYDnE="
+        }
+      }
+    ],
+    "reasonCode": [
+      {
+        "text": "Gastrită cronică, neprecizată",
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/icd-10",
+            "code": "K29.5",
+            "display": "Gastrită cronică, neprecizată"
+          }
+        ]
+      }
+    ],
+    "encounter": {
+      "reference": "Encounter/enc-0011"
+    },
+    "subject": {
+      "reference": "Patient/pat-56703"
     }
   }
 ]

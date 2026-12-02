@@ -55,7 +55,7 @@
           "url": "Binary/bin-0001",
           "title": "Consultația medicului specialist — medicină de familie",
           "size": 2639,
-          "hash": "sEaOP6OaWVjr3dxY9MIEX8rKkdA="
+          "hash": "Ik+3aM72Y9d3VF3EwVhTAygdQA0="
         }
       }
     ]
@@ -238,7 +238,7 @@
           "url": "Binary/bin-0011",
           "title": "Consultația medicului specialist — neurologie",
           "size": 2743,
-          "hash": "Vqt9670DToDiVy0hY7e5nEr9kII="
+          "hash": "x3KgQGjzFS6JtyWjw2V3fAPGrFY="
         }
       }
     ]
@@ -287,7 +287,7 @@
           "url": "Binary/bin-0012",
           "title": "Certificat medical al conducătorului auto (formular 083/e)",
           "size": 3192,
-          "hash": "SyiLNGErkP9DH2yn8U9OgsH4hKc="
+          "hash": "U6Siokb0FHAsyZjJzMxhQBaZugA="
         }
       }
     ]
@@ -341,7 +341,7 @@
           "url": "Binary/bin-0013",
           "title": "Consultația medicului specialist — neurologie",
           "size": 2750,
-          "hash": "w5jzSy6ccT5YiqoH6ZAchILITao="
+          "hash": "bfWRjdOkY4j2cqFOAWi22mNxqOc="
         }
       }
     ]
@@ -390,7 +390,7 @@
           "url": "Binary/bin-0016",
           "title": "Adeverință medicală la angajare (formular 086/e)",
           "size": 2624,
-          "hash": "neZBRHRFQIFDmiTy9Ya8mojddQE="
+          "hash": "rqWamAi16tU6a+jo9Fdh4//k53U="
         }
       }
     ]
@@ -439,7 +439,7 @@
           "url": "Binary/bin-0017",
           "title": "Raport de examen medical profilactic",
           "size": 2380,
-          "hash": "DM7xvdNjTLTU6oMFrrCve3qjIH0="
+          "hash": "nQWQVAjksMTQvlUva8e+ytCkSy4="
         }
       }
     ]
@@ -493,7 +493,68 @@
           "url": "Binary/bin-0018",
           "title": "Trimitere-extras (formular 027/e)",
           "size": 2549,
-          "hash": "i64KbtOuiFoxVLbRf1hb5Z5ZKms="
+          "hash": "8Bj07F46TVL3h4YSoKQqRh7Gd7E="
+        }
+      }
+    ]
+  },
+  {
+    "resourceType": "DocumentReference",
+    "id": "doc-0010",
+    "meta": {
+      "source": "urn:medvault:institution:terramed"
+    },
+    "status": "current",
+    "docStatus": "final",
+    "type": {
+      "coding": [
+        {
+          "system": "urn:medvault:document-type",
+          "code": "consultation_report"
+        },
+        {
+          "system": "http://loinc.org",
+          "code": "11488-4",
+          "display": "Consult note"
+        }
+      ],
+      "text": "Consultația medicului specialist — gastroenterologie"
+    },
+    "date": "2026-03-06T14:10:00Z",
+    "author": [
+      {
+        "display": "Dr. Sergiu Rusu"
+      }
+    ],
+    "custodian": {
+      "display": "Clinica Terramed — Demo"
+    },
+    "description": "Consultație: Gastrită cronică, neprecizată",
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Gastroenterologie"
+      }
+    ],
+    "context": {
+      "encounter": [
+        {
+          "reference": "Encounter/enc-0011"
+        }
+      ]
+    },
+    "subject": {
+      "reference": "Patient/pat-56703"
+    },
+    "content": [
+      {
+        "attachment": {
+          "contentType": "application/pdf",
+          "language": "ro",
+          "url": "Binary/bin-0022",
+          "title": "Consultația medicului specialist — gastroenterologie",
+          "size": 2707,
+          "hash": "Up0yr7PxtC8S0austPRDbBoU3n0="
         }
       }
     ]

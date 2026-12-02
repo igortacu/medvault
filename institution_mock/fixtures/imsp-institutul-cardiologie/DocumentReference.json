@@ -55,7 +55,7 @@
           "url": "Binary/bin-0004",
           "title": "Consultația medicului specialist — cardiologie",
           "size": 2867,
-          "hash": "IYKYbb7Sq2P4qhYoGE9Q5/8aYVs="
+          "hash": "8Xkp1dJhnbE67SUvGcZ3/552DTo="
         }
       }
     ]
@@ -116,7 +116,7 @@
           "url": "Binary/bin-0008",
           "title": "Consultația medicului specialist — cardiologie",
           "size": 2767,
-          "hash": "lV+0SAb09IOtRb7BwP7D+E6Q0Bw="
+          "hash": "kRJOq8gxyz5ojR6VoIRdAPWFr1M="
         }
       }
     ]
@@ -177,7 +177,7 @@
           "url": "Binary/bin-0012",
           "title": "Consultația medicului specialist — cardiologie",
           "size": 2734,
-          "hash": "1VNgO3+mc0yGx2O4f+X0Xm3tFKk="
+          "hash": "VZzcp1hya47Uj4YgUavPFXQIExA="
         }
       }
     ]
@@ -238,7 +238,7 @@
           "url": "Binary/bin-0015",
           "title": "Consultația medicului specialist — cardiologie",
           "size": 2884,
-          "hash": "5WBeAjPgYAB+k4X7k8evGweR98I="
+          "hash": "naZyLv9fA2FkBTQI+zr1HdfPOiU="
         }
       }
     ]
@@ -287,7 +287,7 @@
           "url": "Binary/bin-0017",
           "title": "Certificat de vaccinare (formular 063-3/e)",
           "size": 2636,
-          "hash": "Jw7ogHfDuF78k9LBm7isnmtWjho="
+          "hash": "23/zaly+i+EorNAS60qcDbBI3zg="
         }
       }
     ]
@@ -348,7 +348,7 @@
           "url": "Binary/bin-0019",
           "title": "Consultația medicului specialist — cardiologie",
           "size": 2769,
-          "hash": "MGa1MdzYcm2uLe9x+Vq3Vwa2RfA="
+          "hash": "U4LsZLCJb2w5KRIwUsjdmiQOgEI="
         }
       }
     ]
@@ -409,7 +409,7 @@
           "url": "Binary/bin-0023",
           "title": "Consultația medicului specialist — cardiologie",
           "size": 2737,
-          "hash": "SIMo37fgz/eenBZTQGHiBr9ZqQQ="
+          "hash": "kfdthU4VD8lAGhD6wCTCkTnq33A="
         }
       }
     ]
@@ -470,7 +470,312 @@
           "url": "Binary/bin-0030",
           "title": "Consultația medicului specialist — cardiologie",
           "size": 2754,
-          "hash": "N90djxULoSHthCd+OtxCyIUAH6M="
+          "hash": "2lfYbWwddeXquCAGor0FTpY84lM="
+        }
+      }
+    ]
+  },
+  {
+    "resourceType": "DocumentReference",
+    "id": "doc-0009",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "status": "current",
+    "docStatus": "final",
+    "type": {
+      "coding": [
+        {
+          "system": "urn:medvault:document-type",
+          "code": "consultation_report"
+        },
+        {
+          "system": "http://loinc.org",
+          "code": "11488-4",
+          "display": "Consult note"
+        }
+      ],
+      "text": "Consultația medicului specialist — cardiologie"
+    },
+    "date": "2025-10-30T13:30:00Z",
+    "author": [
+      {
+        "display": "Dr. Rica Popa"
+      }
+    ],
+    "custodian": {
+      "display": "IMSP Institutul de Cardiologie — Demo"
+    },
+    "description": "Consultație: Hipertensiune arterială esențială (primară)",
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Cardiologie"
+      }
+    ],
+    "context": {
+      "encounter": [
+        {
+          "reference": "Encounter/enc-0009"
+        }
+      ]
+    },
+    "subject": {
+      "reference": "Patient/pat-31094"
+    },
+    "content": [
+      {
+        "attachment": {
+          "contentType": "application/pdf",
+          "language": "ro",
+          "url": "Binary/bin-0033",
+          "title": "Consultația medicului specialist — cardiologie",
+          "size": 2767,
+          "hash": "5i1zxhdj+6sqPm9jlNOWD9esAKk="
+        }
+      }
+    ]
+  },
+  {
+    "resourceType": "DocumentReference",
+    "id": "doc-0010",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "status": "current",
+    "docStatus": "final",
+    "type": {
+      "coding": [
+        {
+          "system": "urn:medvault:document-type",
+          "code": "consultation_report"
+        },
+        {
+          "system": "http://loinc.org",
+          "code": "11488-4",
+          "display": "Consult note"
+        }
+      ],
+      "text": "Consultația medicului specialist — cardiologie"
+    },
+    "date": "2025-12-13T10:10:00Z",
+    "author": [
+      {
+        "display": "Dr. Rica Popa"
+      }
+    ],
+    "custodian": {
+      "display": "IMSP Institutul de Cardiologie — Demo"
+    },
+    "description": "Consultație: Fibrilație atrială paroxistică",
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Cardiologie"
+      }
+    ],
+    "context": {
+      "encounter": [
+        {
+          "reference": "Encounter/enc-0010"
+        }
+      ]
+    },
+    "subject": {
+      "reference": "Patient/pat-31094"
+    },
+    "content": [
+      {
+        "attachment": {
+          "contentType": "application/pdf",
+          "language": "ro",
+          "url": "Binary/bin-0038",
+          "title": "Consultația medicului specialist — cardiologie",
+          "size": 2851,
+          "hash": "rm0SfBtWlBh5cvG7wvnUIdV775Y="
+        }
+      }
+    ]
+  },
+  {
+    "resourceType": "DocumentReference",
+    "id": "doc-0011",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "status": "current",
+    "docStatus": "final",
+    "type": {
+      "coding": [
+        {
+          "system": "urn:medvault:document-type",
+          "code": "consultation_report"
+        },
+        {
+          "system": "http://loinc.org",
+          "code": "11488-4",
+          "display": "Consult note"
+        }
+      ],
+      "text": "Consultația medicului specialist — cardiologie"
+    },
+    "date": "2026-01-24T14:30:00Z",
+    "author": [
+      {
+        "display": "Dr. Rica Popa"
+      }
+    ],
+    "custodian": {
+      "display": "IMSP Institutul de Cardiologie — Demo"
+    },
+    "description": "Consultație: Hipertensiune arterială esențială (primară)",
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Cardiologie"
+      }
+    ],
+    "context": {
+      "encounter": [
+        {
+          "reference": "Encounter/enc-0011"
+        }
+      ]
+    },
+    "subject": {
+      "reference": "Patient/pat-31094"
+    },
+    "content": [
+      {
+        "attachment": {
+          "contentType": "application/pdf",
+          "language": "ro",
+          "url": "Binary/bin-0041",
+          "title": "Consultația medicului specialist — cardiologie",
+          "size": 2767,
+          "hash": "XkPwcb+Iz1UqfKX5D0nYQb+BRUw="
+        }
+      }
+    ]
+  },
+  {
+    "resourceType": "DocumentReference",
+    "id": "doc-0012",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "status": "current",
+    "docStatus": "final",
+    "type": {
+      "coding": [
+        {
+          "system": "urn:medvault:document-type",
+          "code": "consultation_report"
+        },
+        {
+          "system": "http://loinc.org",
+          "code": "11488-4",
+          "display": "Consult note"
+        }
+      ],
+      "text": "Consultația medicului specialist — cardiologie"
+    },
+    "date": "2026-03-16T14:10:00Z",
+    "author": [
+      {
+        "display": "Dr. Rica Popa"
+      }
+    ],
+    "custodian": {
+      "display": "IMSP Institutul de Cardiologie — Demo"
+    },
+    "description": "Consultație: Fibrilație atrială paroxistică",
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Cardiologie"
+      }
+    ],
+    "context": {
+      "encounter": [
+        {
+          "reference": "Encounter/enc-0012"
+        }
+      ]
+    },
+    "subject": {
+      "reference": "Patient/pat-31094"
+    },
+    "content": [
+      {
+        "attachment": {
+          "contentType": "application/pdf",
+          "language": "ro",
+          "url": "Binary/bin-0045",
+          "title": "Consultația medicului specialist — cardiologie",
+          "size": 2851,
+          "hash": "AyWPchgeWJ5OfqF8KdGWd1MFFw4="
+        }
+      }
+    ]
+  },
+  {
+    "resourceType": "DocumentReference",
+    "id": "doc-0013",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "status": "current",
+    "docStatus": "final",
+    "type": {
+      "coding": [
+        {
+          "system": "urn:medvault:document-type",
+          "code": "consultation_report"
+        },
+        {
+          "system": "http://loinc.org",
+          "code": "11488-4",
+          "display": "Consult note"
+        }
+      ],
+      "text": "Consultația medicului specialist — cardiologie"
+    },
+    "date": "2026-07-20T13:00:00Z",
+    "author": [
+      {
+        "display": "Dr. Rica Popa"
+      }
+    ],
+    "custodian": {
+      "display": "IMSP Institutul de Cardiologie — Demo"
+    },
+    "description": "Consultație: Hipertensiune arterială esențială (primară)",
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Cardiologie"
+      }
+    ],
+    "context": {
+      "encounter": [
+        {
+          "reference": "Encounter/enc-0013"
+        }
+      ]
+    },
+    "subject": {
+      "reference": "Patient/pat-31094"
+    },
+    "content": [
+      {
+        "attachment": {
+          "contentType": "application/pdf",
+          "language": "ro",
+          "url": "Binary/bin-0048",
+          "title": "Consultația medicului specialist — cardiologie",
+          "size": 2767,
+          "hash": "5v5eLkOIaZOOsz0GJae9k5JsVDU="
         }
       }
     ]

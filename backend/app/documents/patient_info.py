@@ -18,7 +18,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 
 from app.audit.logger import write_audit_log
-from app.auth.dependencies import RequestContext, get_request_context
+from app.auth.dependencies import RequestContext, get_request_context, vault_patient_id
 from app.models.user import PatientProfile
 
 router = APIRouter(tags=["patient-info"])
@@ -101,11 +101,10 @@ async def _caregiver_gate(ctx, target: UUID, action: str, forbidden: str) -> Non
     response_model_exclude_none=True,
 )
 async def get_patient_info(
-    patient_id: UUID | None = None,
     ctx: RequestContext = Depends(get_request_context),
 ) -> PatientInfoResponse:
     actor = UUID(str(ctx.user_id))
-    target = patient_id or actor
+    target = vault_patient_id(ctx)
 
     if target != actor:
         await _caregiver_gate(ctx, target, "view", VIEW_FORBIDDEN)
@@ -150,11 +149,10 @@ async def get_patient_info(
 @router.put("/patient-info", response_model=MeasurementResponse)
 async def update_patient_info(
     body: MeasurementUpdate,
-    patient_id: UUID | None = None,
     ctx: RequestContext = Depends(get_request_context),
 ) -> MeasurementResponse:
     actor = UUID(str(ctx.user_id))
-    target = patient_id or actor
+    target = vault_patient_id(ctx)
 
     if body.weight_kg is None and body.height_cm is None:
         raise HTTPException(

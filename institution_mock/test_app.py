@@ -12,14 +12,14 @@ from fastapi.testclient import TestClient
 from institution_mock.app import ACCESS_LOG, FIXTURE_DATA, RUNTIME, app
 
 INSTITUTION = "imsp-scr-t-mosneaga"
-DEV_IDNP = "2001234567890"
+DEV_IDNP = "2001234567891"
 ROOT = Path(__file__).resolve().parent.parent
 # Planted IDNPs (README.md); stable because the generator is seeded.
 IN_PROGRESS_IDNP = "0944635038347"
-ZERO_RECORD_IDNP = "0769711762628"
-CRITICAL_IDNP = "0798727493313"
-INJECTION_IDNP = "0715591277785"
-REVOKED_IDNP = "0357073380867"
+ZERO_RECORD_IDNP = "0769711762620"
+CRITICAL_IDNP = "0798727493310"
+INJECTION_IDNP = "0715591277789"
+REVOKED_IDNP = "0357073380868"
 NO_MATCH_IDNP = "0549206992192"
 CLIENT_ID = f"medvault-{INSTITUTION}"
 CLIENT_SECRET = "DEV_PLACEHOLDER_SECRET_REPLACE_BEFORE_PROD"
@@ -31,6 +31,26 @@ def patient_ref(institution, idnp=DEV_IDNP):
         if patient["identifier"][0]["value"] == idnp:
             return f"Patient/{patient['id']}"
     return None
+
+
+def idnp_check_digit(first12):
+    return str(sum(int(d) * w for d, w in zip(first12, (7, 3, 1) * 4)) % 10)
+
+
+def identity(idnp):
+    """The PAR fields that identify a patient: IDNP, name and birth date."""
+    for fixture in FIXTURE_DATA.values():
+        for patient in fixture["Patient"]:
+            if patient["identifier"][0]["value"] == idnp:
+                name = patient["name"][0]
+                return {
+                    "idnp": idnp,
+                    "given_name": " ".join(name["given"]),
+                    "family_name": name["family"],
+                    "birth_date": patient["birthDate"],
+                }
+    return {"idnp": idnp, "given_name": "Nimeni", "family_name": "Necunoscut",
+            "birth_date": "1980-01-01"}
 
 
 def owned(institution, rtype, idnp=DEV_IDNP):
@@ -68,7 +88,7 @@ class InstitutionMockFlowTests(unittest.TestCase):
                 "state": "s",
                 "code_challenge": challenge,
                 "code_challenge_method": "S256",
-                "idnp": idnp,
+                **identity(idnp),
             },
         )
         authorized = self.client.get(
@@ -146,11 +166,11 @@ class InstitutionMockFlowTests(unittest.TestCase):
                 "state": "expected-state",
                 "code_challenge": challenge,
                 "code_challenge_method": "S256",
-                "idnp": "2001234567890",
+                **identity(DEV_IDNP),
             },
         )
         self.assertEqual(pushed.status_code, 200)
-        self.assertNotIn("2001234567890", str(RUNTIME))
+        self.assertNotIn(DEV_IDNP, str(RUNTIME))
         self.assertNotIn(pushed.json()["request_uri"], RUNTIME["par"])
 
         authorized = self.client.get(
@@ -260,7 +280,7 @@ class InstitutionMockFlowTests(unittest.TestCase):
                     "state": "s",
                     "code_challenge": challenge,
                     "code_challenge_method": "S256",
-                    "idnp": NO_MATCH_IDNP,
+                    **identity(NO_MATCH_IDNP),
                 },
             )
             authorized = self.client.get(
@@ -270,6 +290,52 @@ class InstitutionMockFlowTests(unittest.TestCase):
             )
             query = parse_qs(urlparse(authorized.headers["location"]).query)
             self.assertEqual(query["error"], ["access_denied"], institution)
+
+    def _authorize_with(self, fields):
+        challenge = (
+            base64.urlsafe_b64encode(hashlib.sha256(b"c" * 48).digest()).rstrip(b"=").decode()
+        )
+        pushed = self.client.post(
+            f"/{INSTITUTION}/oauth/par",
+            auth=(CLIENT_ID, CLIENT_SECRET),
+            data={
+                "client_id": CLIENT_ID,
+                "redirect_uri": REDIRECT_URI,
+                "scope": "patient/Patient.read",
+                "state": "s",
+                "code_challenge": challenge,
+                "code_challenge_method": "S256",
+                **fields,
+            },
+        )
+        if pushed.status_code != 200:
+            return pushed.status_code
+        authorized = self.client.get(
+            f"/{INSTITUTION}/oauth/authorize",
+            params={"request_uri": pushed.json()["request_uri"]},
+            follow_redirects=False,
+        )
+        query = parse_qs(urlparse(authorized.headers["location"]).query)
+        return "code" if "code" in query else query["error"][0]
+
+    def test_a_real_idnp_with_someone_elses_identity_does_not_match(self):
+        maria = identity(DEV_IDNP)
+        self.assertEqual(self._authorize_with(maria), "code")
+        # Case and diacritics do not matter.
+        self.assertEqual(
+            self._authorize_with({**maria, "family_name": "RUSU", "given_name": "maria"}), "code"
+        )
+        for wrong in (
+            {"birth_date": "1958-03-15"},
+            {"family_name": "Popa"},
+            {"given_name": "Ion"},
+        ):
+            self.assertEqual(self._authorize_with({**maria, **wrong}), "access_denied", wrong)
+
+    def test_par_without_name_or_birth_date_is_rejected(self):
+        for missing in ("given_name", "family_name", "birth_date"):
+            fields = {k: v for k, v in identity(DEV_IDNP).items() if k != missing}
+            self.assertEqual(self._authorize_with(fields), 400, missing)
 
     def test_zero_record_patient_gets_empty_bundles(self):
         from institution_mock.app import OPTIONAL_RESOURCE_TYPES
@@ -510,10 +576,11 @@ class GeneratedFixtureTests(unittest.TestCase):
         for _, patient in self._all("Patient"):
             idnp = patient["identifier"][0]["value"]
             self.assertRegex(idnp, r"^\d{13}$")
+            self.assertTrue(idnp_check_digit(idnp[:12]) == idnp[12], idnp)
             identity = (patient["name"][0]["family"], patient["name"][0]["given"][0],
                         patient["gender"], patient["birthDate"])
             self.assertEqual(identities.setdefault(idnp, identity), identity)
-        self.assertEqual(len(identities), 10)
+        self.assertEqual(len(identities), 12)
         self.assertEqual(identities[DEV_IDNP][:2], ("Rusu", "Maria"))
         self.assertNotIn(NO_MATCH_IDNP, identities)
         known_to = {

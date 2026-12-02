@@ -68,7 +68,7 @@
         "url": "Binary/bin-0001",
         "title": "Hemoleucogramă completă",
         "size": 3683,
-        "hash": "0VPMZuq3kJtUgL2CjpruMC7vUu4="
+        "hash": "tvCLWyCLMZ5udE8dxDYAz8boIQ8="
       }
     ]
   },
@@ -145,7 +145,7 @@
         "url": "Binary/bin-0004",
         "title": "Hemoleucogramă completă",
         "size": 3995,
-        "hash": "r0fP00X5mVNCV27zUb4NJ6MJJt8="
+        "hash": "gvXnHIoLJSAWCpVqXr+4U6156A0="
       }
     ]
   },
@@ -443,7 +443,7 @@
         "url": "Binary/bin-0015",
         "title": "Examen biochimic al sângelui",
         "size": 4471,
-        "hash": "14AKkevgOSjGfbYG1wtFkm3PqUg="
+        "hash": "iNROsvTnxPV3vl8cnBEpqAMn/70="
       }
     ]
   },
@@ -520,7 +520,7 @@
         "url": "Binary/bin-0017",
         "title": "Examen biochimic al sângelui",
         "size": 3994,
-        "hash": "WALFTfvU2tqwQ34qVC05hhWUa+I="
+        "hash": "umBMVrtTlMUZjwhi5hO23IVtPvA="
       }
     ]
   },
@@ -568,7 +568,165 @@
         "url": "Binary/bin-0018",
         "title": "RMN coloana vertebrală lombară",
         "size": 2599,
-        "hash": "LT4GzSHhX7tUSUhi72wskoao118="
+        "hash": "G1+hetpCj6NTUMtvaHYXllS0FXM="
+      }
+    ]
+  },
+  {
+    "resourceType": "DiagnosticReport",
+    "id": "dr-0009",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-scm-sfanta-treime"
+    },
+    "status": "final",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "urn:medvault:document-type",
+            "code": "blood_test"
+          },
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+            "code": "LAB"
+          }
+        ]
+      }
+    ],
+    "code": {
+      "text": "Hemoleucogramă completă"
+    },
+    "effectiveDateTime": "2026-07-16T08:05:00Z",
+    "issued": "2026-07-16T14:00:00Z",
+    "performer": [
+      {
+        "display": "Dr. Nae Moraru"
+      }
+    ],
+    "result": [
+      {
+        "reference": "Observation/obs-0038",
+        "display": "Hemoglobină"
+      },
+      {
+        "reference": "Observation/obs-0039",
+        "display": "Leucocite"
+      },
+      {
+        "reference": "Observation/obs-0040",
+        "display": "Eritrocite"
+      },
+      {
+        "reference": "Observation/obs-0041",
+        "display": "Trombocite"
+      }
+    ],
+    "conclusion": "Toți parametrii determinați se află în limitele valorilor de referință.",
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Medicină de laborator"
+      }
+    ],
+    "encounter": {
+      "reference": "Encounter/enc-0006"
+    },
+    "subject": {
+      "reference": "Patient/pat-13616"
+    },
+    "presentedForm": [
+      {
+        "contentType": "application/pdf",
+        "language": "ro",
+        "url": "Binary/bin-0020",
+        "title": "Hemoleucogramă completă",
+        "size": 3687,
+        "hash": "sKTNlU2BsQY8WGZnF4rHlt56J1c="
+      }
+    ]
+  },
+  {
+    "resourceType": "DiagnosticReport",
+    "id": "dr-0010",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-scm-sfanta-treime"
+    },
+    "status": "final",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "urn:medvault:document-type",
+            "code": "biochemistry_report"
+          },
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+            "code": "LAB"
+          }
+        ]
+      }
+    ],
+    "code": {
+      "text": "Examen biochimic al sângelui"
+    },
+    "effectiveDateTime": "2026-08-29T08:20:00Z",
+    "issued": "2026-08-29T14:00:00Z",
+    "performer": [
+      {
+        "display": "Dr. Martin Vrabie"
+      }
+    ],
+    "result": [
+      {
+        "reference": "Observation/obs-0045",
+        "display": "Glucoză"
+      },
+      {
+        "reference": "Observation/obs-0046",
+        "display": "Creatinină"
+      },
+      {
+        "reference": "Observation/obs-0047",
+        "display": "Uree"
+      },
+      {
+        "reference": "Observation/obs-0048",
+        "display": "Colesterol total"
+      },
+      {
+        "reference": "Observation/obs-0049",
+        "display": "ALT"
+      },
+      {
+        "reference": "Observation/obs-0050",
+        "display": "AST"
+      },
+      {
+        "reference": "Observation/obs-0051",
+        "display": "Potasiu"
+      }
+    ],
+    "conclusion": "Valori în afara intervalului de referință: Glucoză (H). Se recomandă consultația medicului curant.",
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Medicină de laborator"
+      }
+    ],
+    "encounter": {
+      "reference": "Encounter/enc-0007"
+    },
+    "subject": {
+      "reference": "Patient/pat-13616"
+    },
+    "presentedForm": [
+      {
+        "contentType": "application/pdf",
+        "language": "ro",
+        "url": "Binary/bin-0023",
+        "title": "Examen biochimic al sângelui",
+        "size": 4463,
+        "hash": "0d4hi6s8h4+twDF/GqO5S7JrRa8="
       }
     ]
   }

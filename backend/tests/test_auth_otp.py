@@ -12,8 +12,10 @@ from fastapi import HTTPException, Response
 from pydantic import ValidationError
 
 from app.auth import challenges, dependencies, mailer, sessions, throttle, validation
+from app.auth import idnp as idnp_store
 from app.auth import router as auth_router
 from app.security import rate_limit
+from tests.test_institution_oauth_client import use_test_metadata_keys
 
 PHONE = "+37369000000"
 EMAIL = "maria.rusu@example.com"
@@ -609,8 +611,12 @@ class LoginFlowTests(AuthFlowCase):
 class SignupFlowTests(AuthFlowCase):
     BODY = dict(
         first_name="Maria", last_name="Rusu", phone="069000000", email="  Maria.Rusu@Example.com ",
-        date_of_birth=date(1990, 5, 17), password="Str0ng!Passw",
+        date_of_birth=date(1990, 5, 17), password="Str0ng!Passw", idnp="2001 2345 67891",
     )
+
+    def setUp(self):
+        super().setUp()
+        use_test_metadata_keys()
 
     def signup(self, **over):
         return auth_router.signup(auth_router.SignupRequest(**{**self.BODY, **over}), REQ)
@@ -634,6 +640,13 @@ class SignupFlowTests(AuthFlowCase):
         self.assertEqual(params["email"], EMAIL)
         self.assertNotIn("Str0ng!Passw", json.dumps(params, default=str))
         self.assertTrue(params["hash"].startswith("$argon2id$"))
+        # The IDNP only reaches the database encrypted and as its keyed hash.
+        self.assertNotIn("2001234567891", repr(params))
+        self.assertEqual(
+            idnp_store.decrypt(params["idnp_ciphertext"], params["idnp_key_version"]),
+            "2001234567891",
+        )
+        self.assertEqual(params["idnp_hash"], idnp_store.lookup_hash("2001234567891"))
 
     def test_taken_phone_is_indistinguishable_from_a_free_one(self):
         async def main():
@@ -660,11 +673,19 @@ class SignupFlowTests(AuthFlowCase):
 
     def test_field_errors_are_collected_and_nothing_is_created(self):
         with self.assertRaises(HTTPException) as ctx:
-            run(self.signup(first_name="R2", phone="12", email="not-an-email", password="weak"))
+            run(self.signup(first_name="R2", phone="12", email="not-an-email", password="weak",
+                            idnp="2001234567890"))
         self.assertEqual(ctx.exception.status_code, 422)
         errors = ctx.exception.detail["errors"]
-        self.assertEqual(set(errors), {"first_name", "phone", "email", "password"})
+        self.assertEqual(set(errors), {"first_name", "phone", "email", "password", "idnp"})
         self.assertEqual(self.db.statements, [])
+
+    def test_idnp_needs_13_digits_and_a_valid_control_digit(self):
+        for bad in ("200123456789", "20012345678912", "200123456789a", "2001234567890"):
+            with self.assertRaises(HTTPException) as ctx:
+                run(self.signup(idnp=bad))
+            self.assertEqual(set(ctx.exception.detail["errors"]), {"idnp"}, bad)
+            self.assertNotIn(bad, json.dumps(ctx.exception.detail))
 
     def test_signup_is_rate_limited_per_ip(self):
         async def many():

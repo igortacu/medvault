@@ -39,9 +39,12 @@ export type CareRecipient = {
   permissions: CaregiverPermission[];
 };
 
+/** Invites a caregiver by name and phone (POST /caregivers/invite); the person
+ * accepts with the account registered to that phone. */
 export type InviteCaregiverRequest = {
-  patientId: string;
-  caregiverUserId: string;
+  firstName: string;
+  lastName: string;
+  phone: string;
   permissions: DataCategory[];
 };
 export type UpdateCaregiverPermissionsRequest = {
@@ -53,22 +56,12 @@ export type RespondToCaregiverRequest = {
   accept: boolean;
 };
 
-export type CaregiverCandidate = {
-  userId: string;
-  firstName: string;
-  lastName: string;
-  birthDate: string;
-};
-
 /** The interface both mockCaregiverService and caregiverService implement. */
 export interface CaregiverService {
   /** People who have been granted access to this patient's data. */
   getUsersWithAccess(patientId: string): Promise<Caregiver[]>;
   /** Patients this user has caregiver access to. */
   getUsersICareFor(caregiverUserId: string): Promise<CareRecipient[]>;
-
-  /** Resolves a phone number to the account it belongs to, if any. */
-  findUserByPhone(phone: string): Promise<CaregiverCandidate | null>;
 
   inviteCaregiver(request: InviteCaregiverRequest): Promise<Caregiver>;
   updateCaregiverPermissions(

@@ -7,6 +7,7 @@ import hmac
 import json
 import os
 import secrets
+import unicodedata
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -259,16 +260,37 @@ def _institution(institution_id: str) -> dict[str, list[dict[str, Any]]]:
     return fixture
 
 
-def _patient_for_idnp(
-    fixture: dict[str, list[dict[str, Any]]], idnp: str
+def _comparable_name(value: str) -> str:
+    """Case, diacritics and separators do not matter: 'Guțu' == 'GUTU'."""
+    decomposed = unicodedata.normalize("NFKD", value)
+    letters = "".join(c for c in decomposed if not unicodedata.combining(c))
+    return " ".join(letters.replace("-", " ").casefold().split())
+
+
+def _patient_for_identity(
+    fixture: dict[str, list[dict[str, Any]]],
+    idnp: str,
+    given_name: str,
+    family_name: str,
+    birth_date: str,
 ) -> str | None:
+    """The patient whose IDNP, birth date and name all match. An IDNP alone is not
+    enough: whoever asks must also know who it belongs to."""
     for patient in fixture["Patient"]:
-        if any(
+        if not any(
             item["system"] == "urn:medvault:idnp"
             and hmac.compare_digest(item["value"], idnp)
             for item in patient["identifier"]
         ):
+            continue
+        name = patient["name"][0]
+        if (
+            patient.get("birthDate") == birth_date
+            and _comparable_name(name["family"]) == _comparable_name(family_name)
+            and _comparable_name(" ".join(name["given"])) == _comparable_name(given_name)
+        ):
             return f"Patient/{patient['id']}"
+        return None
     return None
 
 
@@ -295,7 +317,16 @@ async def pushed_authorization_request(
     ):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "invalid_request")
     idnp = form.get("idnp", "")
-    if len(idnp) != 13 or not idnp.isdigit():
+    given_name = form.get("given_name", "")
+    family_name = form.get("family_name", "")
+    birth_date = form.get("birth_date", "")
+    if (
+        len(idnp) != 13
+        or not idnp.isdigit()
+        or not given_name.strip()
+        or not family_name.strip()
+        or len(birth_date) != 10
+    ):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "invalid_request")
 
     raw_request_uri = f"urn:ietf:params:oauth:request_uri:{secrets.token_urlsafe(24)}"
@@ -303,7 +334,9 @@ async def pushed_authorization_request(
     RUNTIME["par"][_hash(raw_request_uri)] = {
         "client_id": client_id,
         "institution_id": institution_id,
-        "patient_ref": _patient_for_idnp(fixture, idnp),
+        "patient_ref": _patient_for_identity(
+            fixture, idnp, given_name, family_name, birth_date
+        ),
         "scopes": sorted(scopes),
         "redirect_uri": REDIRECT_URI,
         "state": form["state"],

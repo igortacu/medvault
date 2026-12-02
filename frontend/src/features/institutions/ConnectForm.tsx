@@ -1,14 +1,11 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
-import { ShieldCheck } from 'lucide-react';
+import { IdCard, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/Button';
 import { Checkbox } from '../../components/CheckBox';
 import { CooldownNotice } from '../../components/CooldownNotice';
-import { FormField } from '../../components/Formfield';
-import { Input } from '../../components/Input';
 import type { Institution } from '../../api/types';
 import { CONSENT_POINTS } from './consent';
-import { normalizeIdnp, validateIdnp } from './connectionRules';
 
 export interface ConnectFormProps {
   /** The institutions this consent covers, listed for the patient to read. */
@@ -23,13 +20,14 @@ export interface ConnectFormProps {
   children?: ReactNode;
   /** Extra buttons next to submit (e.g. Cancel in a modal). */
   secondaryAction?: ReactNode;
-  /** Receives the IDNP and the institutions the consent was given for. */
-  onSubmit: (idnp: string, institutionIds: string[]) => void;
+  /** Receives the institutions the consent was given for. */
+  onSubmit: (institutionIds: string[]) => void;
 }
 
 /**
- * IDNP + one consent screen. The IDNP lives only in this component's state
- * and is handed straight to onSubmit; it is never written anywhere else.
+ * One consent screen. There is no IDNP field: the backend identifies the
+ * patient to each institution with the IDNP, name and date of birth stored on
+ * the account, so nobody can connect with someone else's IDNP.
  */
 export function ConnectForm({
   institutions,
@@ -44,8 +42,6 @@ export function ConnectForm({
   const { t } = useTranslation('institutions');
   const consentId = useId();
   const listId = useId();
-  const [idnp, setIdnp] = useState('');
-  const [idnpError, setIdnpError] = useState<string | null>(null);
   const [consented, setConsented] = useState(false);
   const [consentError, setConsentError] = useState(false);
   // Track the unticked ones, so an institution that appears later starts
@@ -75,37 +71,22 @@ export function ConnectForm({
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const error = validateIdnp(idnp);
-    setIdnpError(error);
     setConsentError(!consented);
     setSelectionError(institutions.length > 0 && chosen.length === 0);
-    if (error || !consented || chosen.length === 0) return;
-    onSubmit(
-      normalizeIdnp(idnp),
-      chosen.map((i) => i.id)
-    );
+    if (!consented || chosen.length === 0) return;
+    onSubmit(chosen.map((i) => i.id));
   }
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-5">
-      <FormField
-        label={t('form.idnp')}
-        required
-        error={idnpError ?? undefined}
-        hint={t('form.idnpHint')}
-      >
-        <Input
-          inputMode="numeric"
-          autoComplete="off"
-          maxLength={16}
-          placeholder="2001234567890"
-          value={idnp}
-          onChange={(e) => {
-            setIdnp(e.target.value);
-            if (idnpError) setIdnpError(null);
-          }}
+      <p className="flex items-start gap-2 text-sm text-ink-600">
+        <IdCard
+          size={16}
+          className="mt-0.5 shrink-0 text-primary-600"
+          aria-hidden
         />
-      </FormField>
+        {t('form.identityNote')}
+      </p>
 
       {children}
 

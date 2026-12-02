@@ -59,7 +59,7 @@
           "url": "Binary/bin-0002",
           "title": "Rețetă",
           "size": 2679,
-          "hash": "6f9nbQZpWDZWKxy9s7W2hcsN0HQ="
+          "hash": "qjpWLYVXzCNZwbe3U+Qt7b0R+/Q="
         }
       }
     ],
@@ -142,7 +142,7 @@
           "url": "Binary/bin-0006",
           "title": "Rețetă",
           "size": 2679,
-          "hash": "uZuQp46ya2ilSFLZjctiCLtJsBM="
+          "hash": "QgUOuZtPJlnpxwhuHIPlofTftV0="
         }
       }
     ],
@@ -225,7 +225,7 @@
           "url": "Binary/bin-0008",
           "title": "Rețetă",
           "size": 2679,
-          "hash": "tBovnY2azE/YgaiIu1XEuP2+NRI="
+          "hash": "ysWN9GKKoZ3M4ZvXtu61x78UHA4="
         }
       }
     ],
@@ -308,7 +308,7 @@
           "url": "Binary/bin-0012",
           "title": "Rețetă",
           "size": 2836,
-          "hash": "x4SLaNAk2NsD6RAYXINSsDC0yx0="
+          "hash": "EYlZmKiuvhw8qzPX7VR+8W4R1Ho="
         }
       }
     ],
@@ -391,7 +391,7 @@
           "url": "Binary/bin-0013",
           "title": "Rețetă",
           "size": 2670,
-          "hash": "iW+0BHeylHmeuGiD5lUb2l1X9O8="
+          "hash": "NvyGn1Q8RSCYlT+iY+xgWzblXDc="
         }
       }
     ],
@@ -474,7 +474,7 @@
           "url": "Binary/bin-0014",
           "title": "Rețetă",
           "size": 2856,
-          "hash": "F/s12o+OEETC5NrMVfXFMq/uglQ="
+          "hash": "LSPPnieGUYA/1HJInulTVOjcDMg="
         }
       }
     ],
@@ -557,7 +557,7 @@
           "url": "Binary/bin-0023",
           "title": "Rețetă",
           "size": 2724,
-          "hash": "1bHX1u3Zd8P3QS8s3IdDtySzqCU="
+          "hash": "1nbdahlpqqEpLHiTkmUn506gj3o="
         }
       }
     ],
@@ -640,7 +640,7 @@
           "url": "Binary/bin-0026",
           "title": "Rețetă",
           "size": 2732,
-          "hash": "IHz0kpf3CTiBQMItQhjk4cyxYrE="
+          "hash": "7vsSQktobs5D0gDQrKKoopJzqzo="
         }
       }
     ],
@@ -661,6 +661,255 @@
     },
     "subject": {
       "reference": "Patient/pat-40631"
+    }
+  },
+  {
+    "resourceType": "MedicationRequest",
+    "id": "mr-0009",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-scr-t-mosneaga"
+    },
+    "status": "completed",
+    "intent": "order",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "urn:medvault:document-type",
+            "code": "prescription"
+          }
+        ]
+      }
+    ],
+    "medicationCodeableConcept": {
+      "text": "Atorvastatinum comprimate 20 mg (Atoris)",
+      "coding": [
+        {
+          "system": "http://www.whocc.no/atc",
+          "code": "C10AA05",
+          "display": "Atorvastatinum"
+        }
+      ]
+    },
+    "authoredOn": "2026-03-29",
+    "requester": {
+      "display": "Dr. Grațian Croitoru"
+    },
+    "dosageInstruction": [
+      {
+        "text": "1 comprimat seara"
+      }
+    ],
+    "dispenseRequest": {
+      "validityPeriod": {
+        "start": "2026-03-29",
+        "end": "2026-04-28"
+      }
+    },
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Cardiologie"
+      },
+      {
+        "url": "urn:medvault:prescription-form",
+        "valueString": "Rețetă compensată (CNAM, e-Rețeta)"
+      },
+      {
+        "url": "urn:medvault:original-document",
+        "valueAttachment": {
+          "contentType": "application/pdf",
+          "language": "ro",
+          "url": "Binary/bin-0032",
+          "title": "Rețetă",
+          "size": 2819,
+          "hash": "xZl0qhjshWDbpMiydiSjYYUIzMw="
+        }
+      }
+    ],
+    "reasonCode": [
+      {
+        "text": "Hipercolesterolemie pură",
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/icd-10",
+            "code": "E78.0",
+            "display": "Hipercolesterolemie pură"
+          }
+        ]
+      }
+    ],
+    "encounter": {
+      "reference": "Encounter/enc-0009"
+    },
+    "subject": {
+      "reference": "Patient/pat-48868"
+    }
+  },
+  {
+    "resourceType": "MedicationRequest",
+    "id": "mr-0010",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-scr-t-mosneaga"
+    },
+    "status": "completed",
+    "intent": "order",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "urn:medvault:document-type",
+            "code": "prescription"
+          }
+        ]
+      }
+    ],
+    "medicationCodeableConcept": {
+      "text": "Atorvastatinum comprimate 20 mg (Atoris)",
+      "coding": [
+        {
+          "system": "http://www.whocc.no/atc",
+          "code": "C10AA05",
+          "display": "Atorvastatinum"
+        }
+      ]
+    },
+    "authoredOn": "2026-06-10",
+    "requester": {
+      "display": "Dr. Erica Grosu"
+    },
+    "dosageInstruction": [
+      {
+        "text": "1 comprimat seara"
+      }
+    ],
+    "dispenseRequest": {
+      "validityPeriod": {
+        "start": "2026-06-10",
+        "end": "2026-07-10"
+      }
+    },
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Cardiologie"
+      },
+      {
+        "url": "urn:medvault:prescription-form",
+        "valueString": "Rețetă compensată (CNAM, e-Rețeta)"
+      },
+      {
+        "url": "urn:medvault:original-document",
+        "valueAttachment": {
+          "contentType": "application/pdf",
+          "language": "ro",
+          "url": "Binary/bin-0035",
+          "title": "Rețetă",
+          "size": 2811,
+          "hash": "8F/2+WtuFxgUDz/4QHfdg9BTHUI="
+        }
+      }
+    ],
+    "reasonCode": [
+      {
+        "text": "Hipercolesterolemie pură",
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/icd-10",
+            "code": "E78.0",
+            "display": "Hipercolesterolemie pură"
+          }
+        ]
+      }
+    ],
+    "encounter": {
+      "reference": "Encounter/enc-0010"
+    },
+    "subject": {
+      "reference": "Patient/pat-48868"
+    }
+  },
+  {
+    "resourceType": "MedicationRequest",
+    "id": "mr-0011",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-scr-t-mosneaga"
+    },
+    "status": "active",
+    "intent": "order",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "urn:medvault:document-type",
+            "code": "prescription"
+          }
+        ]
+      }
+    ],
+    "medicationCodeableConcept": {
+      "text": "Atorvastatinum comprimate 20 mg (Atoris)",
+      "coding": [
+        {
+          "system": "http://www.whocc.no/atc",
+          "code": "C10AA05",
+          "display": "Atorvastatinum"
+        }
+      ]
+    },
+    "authoredOn": "2026-08-25",
+    "requester": {
+      "display": "Dr. Grațian Croitoru"
+    },
+    "dosageInstruction": [
+      {
+        "text": "1 comprimat seara"
+      }
+    ],
+    "dispenseRequest": {
+      "validityPeriod": {
+        "start": "2026-08-25",
+        "end": "2026-09-24"
+      }
+    },
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Cardiologie"
+      },
+      {
+        "url": "urn:medvault:prescription-form",
+        "valueString": "Rețetă compensată (CNAM, e-Rețeta)"
+      },
+      {
+        "url": "urn:medvault:original-document",
+        "valueAttachment": {
+          "contentType": "application/pdf",
+          "language": "ro",
+          "url": "Binary/bin-0038",
+          "title": "Rețetă",
+          "size": 2819,
+          "hash": "/3C9wmTd4JtBXmmVUUumzbTNTBA="
+        }
+      }
+    ],
+    "reasonCode": [
+      {
+        "text": "Hipercolesterolemie pură",
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/icd-10",
+            "code": "E78.0",
+            "display": "Hipercolesterolemie pură"
+          }
+        ]
+      }
+    ],
+    "encounter": {
+      "reference": "Encounter/enc-0011"
+    },
+    "subject": {
+      "reference": "Patient/pat-48868"
     }
   }
 ]
