@@ -8,7 +8,12 @@ import { FormField } from '../../components/Formfield';
 import { Input } from '../../components/Input';
 import type { Institution } from '../../api/types';
 import { CONSENT_POINTS } from './consent';
-import { normalizeIdnp, validateIdnp } from './connectionRules';
+import {
+  cleanIdnpInput,
+  IDNP_LENGTH,
+  normalizeIdnp,
+  validateIdnp,
+} from './connectionRules';
 
 export interface ConnectFormProps {
   /** The institutions this consent covers, listed for the patient to read. */
@@ -97,11 +102,27 @@ export function ConnectForm({
         <Input
           inputMode="numeric"
           autoComplete="off"
-          maxLength={16}
           placeholder="2001234567890"
           value={idnp}
+          rightIcon={
+            <span
+              aria-hidden="true"
+              className={`text-xs tabular-nums ${idnp.length === IDNP_LENGTH ? 'text-primary-600' : ''}`}
+            >
+              {idnp.length}/{IDNP_LENGTH}
+            </span>
+          }
+          onPaste={(e) => {
+            // A pasted number longer than an IDNP is refused, never cut to 13
+            // digits: a truncated number could match someone else's IDNP.
+            const pasted = normalizeIdnp(e.clipboardData.getData('text'));
+            if (pasted.length > IDNP_LENGTH) {
+              e.preventDefault();
+              setIdnpError(validateIdnp(pasted));
+            }
+          }}
           onChange={(e) => {
-            setIdnp(e.target.value);
+            setIdnp(cleanIdnpInput(e.target.value));
             if (idnpError) setIdnpError(null);
           }}
         />

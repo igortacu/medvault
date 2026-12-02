@@ -5,16 +5,29 @@ import type {
 } from '../../api/types';
 import i18n from '../../i18n';
 
+/** An IDNP (Moldovan personal number) is exactly 13 digits. */
+export const IDNP_LENGTH = 13;
+
 /** An IDNP is 13 digits; spaces typed while copying it are ignored. */
 export function normalizeIdnp(value: string): string {
   return value.replace(/\s+/g, '');
+}
+
+/**
+ * What the IDNP field keeps while typing: separators (spaces, dashes, dots)
+ * dropped and never more than 13 characters. Letters stay, so validation can
+ * say the IDNP is digits only rather than silently eating a typo.
+ */
+export function cleanIdnpInput(value: string): string {
+  return value.replace(/[\s.-]+/g, '').slice(0, IDNP_LENGTH);
 }
 
 export function validateIdnp(value: string): string | null {
   const idnp = normalizeIdnp(value);
   if (!idnp) return i18n.t('institutions:idnpError.required');
   if (!/^\d+$/.test(idnp)) return i18n.t('institutions:idnpError.digits');
-  if (idnp.length !== 13) return i18n.t('institutions:idnpError.length');
+  if (idnp.length !== IDNP_LENGTH)
+    return i18n.t('institutions:idnpError.length');
   return null;
 }
 
