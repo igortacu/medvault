@@ -20,3 +20,7 @@ cryptography>=43,<47
 reportlab==4.4.10
 # IANA time zones for zoneinfo on platforms without a system database.
 tzdata==2025.2
+# Document scanning (app/ocr): image decoding/clean-up and PDF page rendering.
+# Tesseract itself is a system package in the Dockerfile.
+pillow>=10.4,<12
+pypdfium2>=4.30,<5

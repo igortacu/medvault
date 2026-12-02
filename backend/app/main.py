@@ -27,6 +27,7 @@ from app.documents import router as documents_router
 from app.exports import router as exports_router
 from app.exports.service import cleanup_periodically
 from app.institutions.router import router as institutions_router
+from app.ocr.router import router as ocr_router
 from app.security import headers, logs
 
 
@@ -64,6 +65,7 @@ def create_app() -> FastAPI:
     app.include_router(patient_info.router)
     app.include_router(caregivers_router)
     app.include_router(exports_router.router)
+    app.include_router(ocr_router)
     app.include_router(institutions_router, prefix="/api/v1")
 
     @app.get("/health", tags=["meta"])
