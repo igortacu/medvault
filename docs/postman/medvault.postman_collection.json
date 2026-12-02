@@ -413,9 +413,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 200', () => pm.response.to.have.status(200));",
-                  "const all = pm.response.json();",
-                  "pm.collectionVariables.set('publicInstitutionId', all.find(i => i.type === 'public').id);",
-                  "pm.collectionVariables.set('privateInstitutionId', all.find(i => i.type === 'private').id);"
+                  "pm.collectionVariables.set('catalogue', JSON.stringify(pm.response.json()));"
                 ]
               }
             }
@@ -426,7 +424,8 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/institution-connections"
+            "url": "{{baseUrl}}/institution-connections",
+            "description": "Picks a private clinic with no live connection (one where the demo patient has records) for the next steps."
           },
           "event": [
             {
@@ -434,7 +433,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const live = ['pending_consent', 'authorizing', 'active'];",
+                  "const latest = {};",
+                  "for (const c of pm.response.json()) if (!(c.institution_id in latest)) latest[c.institution_id] = c.status;",
+                  "const all = JSON.parse(pm.collectionVariables.get('catalogue'));",
+                  "const free = all.filter(i => i.type === 'private' && !live.includes(latest[i.id]) && i.external_id !== 'repromed');",
+                  "const pick = free[0] || all.find(i => i.type === 'private');",
+                  "pm.collectionVariables.set('privateInstitutionId', pick.id);"
                 ]
               }
             }
@@ -536,10 +542,14 @@
                 ]
               }
             }
-          ]
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": true,
+            "maxRedirects": 10
+          }
         },
         {
-          "name": "Connect the public institutions (one consent)",
+          "name": "Connect every public institution (one consent)",
           "request": {
             "method": "POST",
             "header": [
@@ -549,9 +559,10 @@
               }
             ],
             "url": "{{baseUrl}}/institutions/connect",
+            "description": "Starts one authorization per public hospital not yet connected; the callback chains them, so following authorize_url walks through all of them.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"consent_text_version\": \"2026-10\",\n  \"institution_ids\": [\n    \"{{publicInstitutionId}}\"\n  ]\n}",
+              "raw": "{\n  \"consent_text_version\": \"2026-10\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -565,11 +576,45 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const url = pm.response.json().authorize_url;",
+                  "if (url) pm.collectionVariables.set('authorizeUrl', url);"
                 ]
               }
             }
           ]
+        },
+        {
+          "name": "Authorize at every public hospital (follows the chain)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{authorizeUrl}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('authorizeUrl')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset('authorizeUrl');"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": true,
+            "maxRedirects": 40
+          }
         },
         {
           "name": "My connections (now active)",
@@ -929,6 +974,15 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "setTimeout(() => {}, 3000);  // the PDF is made in the background"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -977,7 +1031,40 @@
       ]
     },
     {
-      "name": "8 · Caregiver: invite, accept, open the patient's vault",
+      "name": "8 · Disconnect a hospital",
+      "item": [
+        {
+          "name": "Disconnect a hospital",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/institution-connections/{{connectionId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('connectionId')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "9 · Caregiver: invite, accept, open the patient's vault",
       "item": [
         {
           "name": "People with access to me",
@@ -1391,139 +1478,6 @@
         },
         {
           "name": "Sign out (Ion)",
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": "{{baseUrl}}/auth/logout"
-          },
-          "event": []
-        }
-      ]
-    },
-    {
-      "name": "9 · Disconnect and sign out (Maria)",
-      "item": [
-        {
-          "name": "Sign in as Maria (phone + password)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/auth/login",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"phone\": \"{{patientPhone}}\",\n  \"password\": \"{{password}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));",
-                  "pm.collectionVariables.set('challengeId', pm.response.json().challenge_id);"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Read the emailed code (Mailpit)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{mailpit}}/api/v1/message/latest",
-            "description": "Docker sends every email to Mailpit. Takes the 6-digit code from the newest one."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));",
-                  "const m = pm.response.json().Subject.match(/(\\d{6})/);",
-                  "pm.test('code found', () => pm.expect(m).to.not.be.null);",
-                  "pm.collectionVariables.set('code', m[1]);"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Verify the code (opens the session)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/auth/login/verify",
-            "description": "Sets the session_id cookie; Postman sends it on every later request.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"challenge_id\": \"{{challengeId}}\",\n  \"code\": \"{{code}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Disconnect a hospital",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": "{{baseUrl}}/institution-connections/{{connectionId}}"
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if (!pm.collectionVariables.get('connectionId')) pm.execution.skipRequest();"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 204', () => pm.response.to.have.status(204));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Sign out",
           "request": {
             "method": "POST",
             "header": [],

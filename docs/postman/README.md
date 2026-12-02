@@ -18,8 +18,8 @@ stack, using the same `/api/v1` URLs as the web app.
 | 5 · Records and filters | Every category and filter, with a check that the URL carries no user or patient id. |
 | 6 · Upload | Multipart upload of `backend/db/sample_files/sample.pdf`, then open it. |
 | 7 · Export | Request a PDF export, poll, download. |
-| 8 · Caregiver | Maria invites Ion Popa; Ion sees the invite, accepts, opens Maria's vault (stored in the session), reads what is shared and gets `403` for what is not. |
-| 9 · Disconnect and sign out | Revoke a hospital connection, sign out, `401` afterwards. |
+| 8 · Disconnect | Revoke a hospital connection. |
+| 9 · Caregiver | Maria invites Ion Popa; Ion sees the invite, accepts, opens Maria's vault (stored in the session), reads what is shared and gets `403` for what is not; signs out, `401` afterwards. |
 
 Variables (collection level): `baseUrl` (`http://localhost:8000/api/v1`), `mailpit`
 (`http://localhost:8025`), the demo phones and the shared password `Parola123!`.
@@ -31,4 +31,6 @@ Notes:
   request's **Body** tab (Postman resolves file paths from its working directory).
 - The last OAuth redirect lands on the frontend (`localhost:5173`); the connection is
   already active by then, so an error on that last hop does not matter.
-- Folder 8 can be re-run: it first removes the previous invite to Ion.
+- Folder 9 can be re-run: it first removes the previous invite to Ion.
+- Sign-in is rate limited (5 per 15 minutes per account). One run signs in each person
+  once; running the whole collection more than about four times in 15 minutes gets `429`.
