@@ -11,7 +11,8 @@ import { useToast } from '../../components/Toast';
 import { useCaregiverStore } from '../../store/caregiverStore';
 import type { DataCategory } from '../../api/types';
 import { ApiError } from '../../api/errors';
-import { categoryLabel, DATA_CATEGORIES as CATEGORIES } from './categoryLabels';
+import { categoryLabel } from './categoryLabels';
+import { GRANTABLE_CATEGORIES as CATEGORIES } from '../../api/caregiver.types';
 
 /** Invites someone to be the signed-in patient's caregiver, by name and phone. */
 export function AddCaregiverModal() {

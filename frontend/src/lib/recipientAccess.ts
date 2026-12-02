@@ -26,13 +26,14 @@ export const TAB_PATHS: Record<RecordTab, string> = {
 /**
  * Whether the viewer may see a category. With no active recipient the user
  * is in their own vault and sees everything; otherwise only what the
- * recipient granted. This only drives the UI — the backend enforces access.
+ * recipient granted, plus their profile (patient_info), which every caregiver
+ * sees. This only drives the UI — the backend enforces access.
  */
 export function canViewCategory(
   recipient: CareRecipient | null,
   category: DataCategory
 ): boolean {
-  if (!recipient) return true;
+  if (!recipient || category === 'patient_info') return true;
   return recipient.permissions.some(
     (p) => p.category === category && p.granted
   );

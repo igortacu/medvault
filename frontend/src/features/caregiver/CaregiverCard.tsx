@@ -7,9 +7,10 @@ import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
 import { Checkbox } from '../../components/CheckBox';
 import { useToast } from '../../components/Toast';
+import { GRANTABLE_CATEGORIES } from '../../api/caregiver.types';
 import type { Caregiver, CaregiverLinkStatus } from '../../api/caregiver.types';
 import type { DataCategory } from '../../api/types';
-import { categoryLabel, DATA_CATEGORIES } from './categoryLabels';
+import { categoryLabel } from './categoryLabels';
 
 const STATUS_VARIANT: Record<
   CaregiverLinkStatus,
@@ -51,7 +52,7 @@ export function CaregiverCard({ caregiver }: { caregiver: Caregiver }) {
 
   // The backend only returns categories that have a row; a missing one is
   // simply not granted, and must still be offered so it can be granted.
-  const isDirty = DATA_CATEGORIES.some(
+  const isDirty = GRANTABLE_CATEGORIES.some(
     (category) =>
       (granted[category] ?? false) !== (initialGranted[category] ?? false)
   );
@@ -65,7 +66,7 @@ export function CaregiverCard({ caregiver }: { caregiver: Caregiver }) {
     try {
       await updateCaregiverPermissions({
         linkId: caregiver.linkId,
-        permissions: (Object.keys(granted) as DataCategory[]).filter(
+        permissions: GRANTABLE_CATEGORIES.filter(
           (category) => granted[category]
         ),
       });
@@ -109,7 +110,7 @@ export function CaregiverCard({ caregiver }: { caregiver: Caregiver }) {
         </p>
 
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {DATA_CATEGORIES.map((category) => (
+          {GRANTABLE_CATEGORIES.map((category) => (
             <Checkbox
               key={category}
               id={`permission-${caregiver.linkId}-${category}`}
