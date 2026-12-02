@@ -34,6 +34,8 @@ PATIENTS = [
     (UUID("10000000-0000-0000-0000-000000000001"), "Maria", "Rusu", "+37369000001", datetime.date(1958, 3, 14), 72.4, 164.0),
     (UUID("10000000-0000-0000-0000-000000000002"), "Ion", "Popa", "+37369000002", datetime.date(1949, 11, 2), 81.0, 176.5),
     (UUID("10000000-0000-0000-0000-000000000003"), "Elena", "Ciobanu", "+37369000003", datetime.date(1965, 6, 28), 60.2, 159.0),
+    # Maria's relative; the mock API has records for him (IDNP 0798727493313).
+    (UUID("10000000-0000-0000-0000-000000000004"), "Martin", "Rusu", "+37369000004", datetime.date(1961, 1, 30), 78.0, 172.0),
 ]
 # Caregivers: (id, first, last, phone, dob)
 CAREGIVERS = [
@@ -41,8 +43,12 @@ CAREGIVERS = [
     (UUID("20000000-0000-0000-0000-000000000002"), "Daniela", "Munteanu", "+37369100002", datetime.date(1990, 9, 5)),
 ]
 
-_P1, _P2, _P3 = (p[0] for p in PATIENTS)
+_P1, _P2, _P3, _P4 = (p[0] for p in PATIENTS)
 _C1, _C2 = (c[0] for c in CAREGIVERS)
+
+# Maria (_P1) is the showcase account: she is a patient with caregivers AND the
+# caregiver of Ion (broad access), Elena (analyses only) and Martin (medium access),
+# so every screen can be tried without switching accounts.
 
 # Caregiver links: (id, patient, caregiver_or_None, invited_first, invited_last, invited_phone, status)
 LINKS = [
@@ -50,6 +56,10 @@ LINKS = [
     (UUID("30000000-0000-0000-0000-000000000002"), _P2, _C2, "Daniela", "Munteanu", "+37369100002", "active"),
     # A pending invite (not yet accepted): caregiver_user_id stays NULL until acceptance.
     (UUID("30000000-0000-0000-0000-000000000003"), _P1, None, "Daniela", "Munteanu", "+37369100002", "pending"),
+    # Maria as caregiver.
+    (UUID("30000000-0000-0000-0000-000000000004"), _P2, _P1, "Maria", "Rusu", "+37369000001", "active"),
+    (UUID("30000000-0000-0000-0000-000000000005"), _P3, _P1, "Maria", "Rusu", "+37369000001", "active"),
+    (UUID("30000000-0000-0000-0000-000000000006"), _P4, _P1, "Maria", "Rusu", "+37369000001", "active"),
 ]
 
 # Per-link permissions: link_id -> [(category, can_view, can_view_original, can_export, can_upload)]
@@ -63,6 +73,26 @@ PERMISSIONS = {
     LINKS[1][0]: [
         ("prescriptions", True, False, False, False),
     ],
+    # Ion -> Maria: every category, with most actions.
+    LINKS[3][0]: [
+        ("diagnoses", True, True, False, False),
+        ("certificates", True, True, True, False),
+        ("analyses", True, True, True, True),
+        ("prescriptions", True, True, True, True),
+        ("patient_info", True, False, False, True),
+        ("other_med_info", True, False, False, False),
+    ],
+    # Elena -> Maria: analyses, view only.
+    LINKS[4][0]: [
+        ("analyses", True, False, False, False),
+    ],
+    # Martin -> Maria: medium access.
+    LINKS[5][0]: [
+        ("diagnoses", True, True, False, False),
+        ("analyses", True, True, False, False),
+        ("prescriptions", True, False, False, False),
+        ("patient_info", True, False, False, False),
+    ],
 }
 
 # Fixture patient ids in the mock API (institution_mock/fixtures/<institution>/Patient.json).
@@ -71,6 +101,10 @@ MOCK_REFS = {
         "imsp-scr-t-mosneaga": "Patient/pat-41128",
         "medpark": "Patient/pat-20214",
         "imsp-institutul-cardiologie": "Patient/pat-26265",
+    },
+    "martin": {
+        "imsp-institutul-cardiologie": "Patient/pat-36348",
+        "imsp-scm-balti": "Patient/pat-16721",
     },
 }
 # Refs written by earlier versions of this seed that match no mock patient.
@@ -86,6 +120,8 @@ CONNECTIONS = [
     # Ion has no record in the mock API; this ref is a placeholder.
     (UUID("40000000-0000-0000-0000-000000000004"), _P2, "imsp-scr-t-mosneaga", "auto_public", "active", "Patient/pat-001"),
     (UUID("40000000-0000-0000-0000-000000000005"), _P3, "medpark", "user_added", "no_match", None),
+    (UUID("40000000-0000-0000-0000-000000000006"), _P4, "imsp-institutul-cardiologie", "auto_public", "active", MOCK_REFS["martin"]["imsp-institutul-cardiologie"]),
+    (UUID("40000000-0000-0000-0000-000000000007"), _P4, "imsp-scm-balti", "auto_public", "active", MOCK_REFS["martin"]["imsp-scm-balti"]),
 ]
 
 # Self-uploaded documents:
@@ -99,6 +135,27 @@ DOCUMENTS = [
      "Blood test results (self-scanned)", "application/pdf", "pdf", datetime.date(2026, 5, 20), "Hematology", None, None),
     (UUID("50000000-0000-0000-0000-000000000004"), _P1, _P1, "diagnoses", "diagnosis_record",
      "Cardiology diagnosis note", "application/pdf", "pdf", datetime.date(2026, 3, 10), "Cardiology", "IMSP Institutul de Cardiologie", "Dr. Mihai Popa"),
+    # Ion: content in every category Maria can see; one uploaded by Maria as his caregiver.
+    (UUID("50000000-0000-0000-0000-000000000008"), _P2, _P2, "diagnoses", "consultation_report",
+     "Neurology consultation", "application/pdf", "pdf", datetime.date(2026, 2, 18), "Neurology", "Spitalul Clinic Republican „Timofei Moșneaga”", "Dr. Sergiu Lungu"),
+    (UUID("50000000-0000-0000-0000-000000000009"), _P2, _P2, "certificates", "health_certificate",
+     "Health certificate", "application/pdf", "pdf", datetime.date(2026, 4, 9), "Family Medicine", None, "Dr. Victor Moraru"),
+    (UUID("50000000-0000-0000-0000-000000000010"), _P2, _P2, "prescriptions", "medication_record",
+     "Blood pressure medication", "application/pdf", "pdf", datetime.date(2026, 6, 1), "Cardiology", None, "Dr. Mihai Popa"),
+    (UUID("50000000-0000-0000-0000-000000000011"), _P2, _P1, "analyses", "urinalysis",
+     "Urinalysis (uploaded by Maria)", "image/jpeg", "jpg", datetime.date(2026, 9, 12), "Nephrology", None, None),
+    (UUID("50000000-0000-0000-0000-000000000012"), _P2, _P2, "other_med_info", "discharge_summary",
+     "Hospital discharge summary", "application/pdf", "pdf", datetime.date(2026, 2, 25), "Neurology", "Spitalul Clinic Republican „Timofei Moșneaga”", "Dr. Sergiu Lungu"),
+    # Elena: Maria sees only the analysis; the prescription stays hidden from her.
+    (UUID("50000000-0000-0000-0000-000000000013"), _P3, _P3, "analyses", "biochemistry_report",
+     "Biochemistry panel", "application/pdf", "pdf", datetime.date(2026, 5, 7), "Endocrinology", "Medpark", None),
+    (UUID("50000000-0000-0000-0000-000000000014"), _P3, _P3, "prescriptions", "prescription",
+     "Thyroid medication prescription", "image/jpeg", "jpg", datetime.date(2026, 5, 9), "Endocrinology", None, "Dr. Irina Ursu"),
+    # Martin.
+    (UUID("50000000-0000-0000-0000-000000000015"), _P4, _P4, "diagnoses", "diagnosis_record",
+     "Hypertension diagnosis", "application/pdf", "pdf", datetime.date(2026, 1, 22), "Cardiology", "IMSP Institutul de Cardiologie", "Dr. Mihai Popa"),
+    (UUID("50000000-0000-0000-0000-000000000016"), _P4, _P4, "analyses", "ecg_report",
+     "ECG report", "application/pdf", "pdf", datetime.date(2026, 10, 4), "Cardiology", "Spitalul Clinic Municipal Bălți", None),
 ]
 
 
@@ -374,7 +431,8 @@ def main() -> None:
         print(f"  {table:<22} {n}")
     print(f"  {'document files':<22} {upload_document_files()}")
     print(f"  demo password for every account: {DEV_PASSWORD}")
-    print("  patients:  +37369000001..3   caregivers: +37369100001..2")
+    print("  patients:  +37369000001..4   caregivers: +37369100001..2")
+    print("  showcase:  Maria Rusu (+37369000001) cares for Ion, Elena and Martin")
 
 
 if __name__ == "__main__":
