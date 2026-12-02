@@ -24,6 +24,7 @@ from app.aggregation import service as aggregation
 from app.aggregation.service import SourceStatus
 from app.audit.logger import write_audit_log
 from app.auth.dependencies import RequestContext
+from app.crypto import metadata as metadata_crypto
 from app.documents.models import Document
 
 
@@ -34,8 +35,8 @@ class CategoryListItem(BaseModel):
     id: UUID
     # Fixed subtype code (e.g. 'diagnosis_record'); the frontend maps it to a label.
     type: str
-    # Patient-given name. Encrypted at rest (title_ciphertext); stays null until the
-    # metadata-decryption utility lands, so we never surface ciphertext.
+    # Patient-given name. Encrypted at rest (title_ciphertext), decrypted for the
+    # response; null when it cannot be decrypted, so we never surface ciphertext.
     title: str | None = None
     document_date: date | None = None
     specialty: str | None = None
@@ -67,6 +68,18 @@ class CategoryListResponse(BaseModel):
 def _enum_value(value: object) -> str:
     """document_type may come back as a str-enum member or a plain string."""
     return value.value if isinstance(value, enum.Enum) else str(value)
+
+
+def _title(doc: Document) -> str | None:
+    """The patient-given title, decrypted; None when it cannot be (no key configured,
+    or a legacy placeholder row), so ciphertext never reaches the client."""
+    ciphertext = getattr(doc, "title_ciphertext", None)
+    if not ciphertext:
+        return None
+    try:
+        return metadata_crypto.decrypt(bytes(ciphertext), doc.metadata_key_version)
+    except Exception:
+        return None
 
 
 def forbidden_message(label: str) -> str:
@@ -147,6 +160,7 @@ async def list_category_documents(
         CategoryListItem(
             id=doc.id,
             type=_enum_value(doc.document_type),
+            title=_title(doc),
             document_date=doc.document_date,
             specialty=doc.specialty,
             practitioner_name=doc.practitioner_name,
