@@ -48,7 +48,7 @@ function Institutions() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [isConnectingPublic, setIsConnectingPublic] = useState(false);
-  // Bumped after each attempt so the form drops the typed IDNP and consent.
+  // Bumped after each attempt so the form drops the given consent.
   const [publicFormKey, setPublicFormKey] = useState(0);
   const [isConnectingOne, setIsConnectingOne] = useState(false);
   // Both connect routes share one rate limit, so one cooldown covers both forms.
@@ -112,12 +112,11 @@ function Institutions() {
     });
   }
 
-  async function handleConnectPublic(idnp: string, institutionIds: string[]) {
+  async function handleConnectPublic(institutionIds: string[]) {
     setIsConnectingPublic(true);
     let started;
     try {
       started = await connectPublicInstitutions(
-        idnp,
         institutionIds,
         CONSENT_TEXT_VERSION
       );
@@ -149,13 +148,12 @@ function Institutions() {
     });
   }
 
-  async function handleConnectOne(institutionId: string, idnp: string) {
+  async function handleConnectOne(institutionId: string) {
     setIsConnectingOne(true);
     let authorizeUrl;
     try {
       authorizeUrl = await addInstitutionConnection(
         institutionId,
-        idnp,
         CONSENT_TEXT_VERSION
       );
     } catch (error) {

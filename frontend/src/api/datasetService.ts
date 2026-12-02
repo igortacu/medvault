@@ -240,21 +240,20 @@ const realDataService: DatasetService = {
     return request('/institution-connections');
   },
 
-  async connectInstitution(institutionId, idnp, consentTextVersion) {
+  // No IDNP in either body: the backend uses the account's own identity.
+  async connectInstitution(institutionId, consentTextVersion) {
     return request(`/institutions/${institutionId}/connect`, {
       method: 'POST',
       body: JSON.stringify({
-        idnp,
         consent_text_version: consentTextVersion,
       }),
     });
   },
 
-  async connectPublicInstitutions(idnp, institutionIds, consentTextVersion) {
+  async connectPublicInstitutions(institutionIds, consentTextVersion) {
     return request('/institutions/connect', {
       method: 'POST',
       body: JSON.stringify({
-        idnp,
         consent_text_version: consentTextVersion,
         institution_ids: institutionIds,
       }),

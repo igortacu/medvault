@@ -15,7 +15,7 @@ export interface ConnectInstitutionModalProps {
   mode: 'add' | 'reconnect';
   isSubmitting?: boolean;
   cooldownSeconds?: number;
-  onConnect: (institutionId: string, idnp: string) => void;
+  onConnect: (institutionId: string) => void;
 }
 
 /**
@@ -59,13 +59,13 @@ export function ConnectInstitutionModal({
             : t('modal.reconnectDescription')
         }
       >
-        {/* Radix unmounts the content on close, so the IDNP is dropped too. */}
+        {/* Radix unmounts the content on close, so the consent is dropped too. */}
         <ConnectForm
           institutions={selected ? [selected] : []}
           submitLabel={t('consentSubmit')}
           isSubmitting={isSubmitting}
           cooldownSeconds={cooldownSeconds}
-          onSubmit={(idnp) => selected && onConnect(selected.id, idnp)}
+          onSubmit={() => selected && onConnect(selected.id)}
           secondaryAction={
             <Dialog.Close asChild>
               <Button type="button" variant="ghost">

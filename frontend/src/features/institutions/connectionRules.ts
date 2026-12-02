@@ -5,19 +5,6 @@ import type {
 } from '../../api/types';
 import i18n from '../../i18n';
 
-/** An IDNP is 13 digits; spaces typed while copying it are ignored. */
-export function normalizeIdnp(value: string): string {
-  return value.replace(/\s+/g, '');
-}
-
-export function validateIdnp(value: string): string | null {
-  const idnp = normalizeIdnp(value);
-  if (!idnp) return i18n.t('institutions:idnpError.required');
-  if (!/^\d+$/.test(idnp)) return i18n.t('institutions:idnpError.digits');
-  if (idnp.length !== 13) return i18n.t('institutions:idnpError.length');
-  return null;
-}
-
 /**
  * The newest connection per institution. The list comes back newest first
  * and keeps every past attempt, so the first one seen wins. Revoked

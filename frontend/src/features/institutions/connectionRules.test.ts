@@ -6,7 +6,6 @@ import {
   latestConnections,
   resultMessage,
   scopeLabels,
-  validateIdnp,
 } from './connectionRules';
 
 // The expectations below are the English wording.
@@ -33,19 +32,6 @@ const connection = (
   status,
   connected_at: null,
   consented_at: consentedAt,
-});
-
-describe('validateIdnp', () => {
-  it('accepts 13 digits, ignoring spaces', () => {
-    expect(validateIdnp('2001234567890')).toBeNull();
-    expect(validateIdnp('2001 2345 67890')).toBeNull();
-  });
-
-  it('rejects empty, non-digit and wrong-length values', () => {
-    expect(validateIdnp('')).toMatch(/enter/i);
-    expect(validateIdnp('20012345678a0')).toMatch(/digits/i);
-    expect(validateIdnp('123')).toMatch(/13/);
-  });
 });
 
 describe('latestConnections', () => {

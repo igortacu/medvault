@@ -214,14 +214,12 @@ interface DatasetState {
    * with RateLimited (HTTP 429) so the page can show the cooldown. */
   addInstitutionConnection: (
     institutionId: string,
-    idnp: string,
     consentTextVersion?: string
   ) => Promise<string | null>;
   /** One consent for every public institution not yet connected. Resolves to
    * the first authorize URL (null when nothing needed authorizing), or to
    * null overall if the request failed. Rejects with RateLimited on 429. */
   connectPublicInstitutions: (
-    idnp: string,
     institutionIds: string[],
     consentTextVersion?: string
   ) => Promise<{ authorizeUrl: string | null } | null>;
@@ -405,14 +403,12 @@ export const useDatasetStore = create<DatasetState>((set, get) => {
     // the page shows its own progress, so these don't touch isLoading.
     addInstitutionConnection: async (
       institutionId,
-      idnp,
       consentTextVersion = CONSENT_TEXT_VERSION
     ) => {
       set({ error: null });
       try {
         const { authorize_url } = await datasetApi.connectInstitution(
           institutionId,
-          idnp,
           consentTextVersion
         );
         return authorize_url;
@@ -429,14 +425,12 @@ export const useDatasetStore = create<DatasetState>((set, get) => {
     },
 
     connectPublicInstitutions: async (
-      idnp,
       institutionIds,
       consentTextVersion = CONSENT_TEXT_VERSION
     ) => {
       set({ error: null });
       try {
         const { authorize_url } = await datasetApi.connectPublicInstitutions(
-          idnp,
           institutionIds,
           consentTextVersion
         );

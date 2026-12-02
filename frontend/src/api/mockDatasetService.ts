@@ -27,7 +27,7 @@ import type {
 } from './types';
 
 import { filterRecords } from './records';
-import { ApiError, RateLimited } from './errors';
+import { ApiError } from './errors';
 
 const data = seed as unknown as SeedData;
 
@@ -178,26 +178,14 @@ function selfUploadedToRecord(doc: SelfUploadedDocument): MedicalRecord {
   };
 }
 
-// The mock "institution" knows every IDNP except this one, so the no-match
-// state can be tried in mock mode.
-export const MOCK_UNKNOWN_IDNP = '0000000000000';
-// Connecting with this IDNP answers 429, so the cooldown can be tried in mock mode.
-export const MOCK_RATE_LIMITED_IDNP = '9999999999999';
-const MOCK_CONNECT_RETRY_AFTER = 20 * 60;
-
-function mockRateLimit(idnp: string) {
-  if (idnp === MOCK_RATE_LIMITED_IDNP) {
-    throw new RateLimited(MOCK_CONNECT_RETRY_AFTER);
-  }
-}
-
+// The mock "institution" knows the signed-in patient everywhere, like the
+// backend does with the account's own IDNP, name and date of birth.
 function mockConnect(
   institutionId: string,
-  idnp: string,
   consentTextVersion: string
 ): InstitutionConnection {
   const now = new Date().toISOString();
-  const matched = idnp !== MOCK_UNKNOWN_IDNP;
+  const matched = true;
   const conn: InstitutionConnection = {
     id: `conn-${Date.now()}-${institutionId}`,
     patient_id: data.appDb.users[0].id,
@@ -229,7 +217,15 @@ const mockDataService: DatasetService = {
 
   async getCurrentUser() {
     await delay();
-    return clone(data.appDb.users[0]);
+    const user = clone(data.appDb.users[0]);
+    // Like /users/me, only the masked IDNP is handed out.
+    const idnp = data.appDb.patient_profiles.find(
+      (p) => p.user_id === user.id
+    )?.idnp;
+    return {
+      ...user,
+      idnp_masked: idnp ? `${idnp.slice(0, 3)}•••••••${idnp.slice(-3)}` : null,
+    };
   },
 
   async getPatientProfile(userId) {
@@ -273,20 +269,18 @@ const mockDataService: DatasetService = {
 
   // There is no institution to redirect to, so the OAuth round trip resolves
   // at once and the "authorize URL" lands straight back on the page.
-  async connectInstitution(institutionId, idnp, consentTextVersion) {
+  async connectInstitution(institutionId, consentTextVersion) {
     await delay();
-    mockRateLimit(idnp);
-    const conn = mockConnect(institutionId, idnp, consentTextVersion);
+    const conn = mockConnect(institutionId, consentTextVersion);
     return {
       connection_id: conn.id,
       authorize_url: `/institutions?connection=${conn.status}`,
     };
   },
 
-  async connectPublicInstitutions(idnp, institutionIds, consentTextVersion) {
+  async connectPublicInstitutions(institutionIds, consentTextVersion) {
     const chosen = new Set(institutionIds);
     await delay(600);
-    mockRateLimit(idnp);
     const connected = new Set(
       data.appDb.institution_connections
         .filter(
@@ -300,7 +294,7 @@ const mockDataService: DatasetService = {
       .filter(
         (i) => i.type === 'public' && chosen.has(i.id) && !connected.has(i.id)
       )
-      .map((i) => mockConnect(i.id, idnp, consentTextVersion));
+      .map((i) => mockConnect(i.id, consentTextVersion));
     return {
       authorize_url: attempts.length ? '/institutions?connection=done' : null,
       connections: attempts.map((c) => ({

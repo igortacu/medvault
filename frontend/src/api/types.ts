@@ -42,6 +42,8 @@ export interface User {
   email: string;
   status: UserStatus;
   created_at: string;
+  /** e.g. "200•••••••891"; the full IDNP never reaches the browser. */
+  idnp_masked?: string | null;
 }
 
 export interface PatientProfile {
@@ -259,11 +261,9 @@ export interface DatasetService {
   getConnections(): Promise<InstitutionConnection[]>;
   connectInstitution(
     institutionId: string,
-    idnp: string,
     consentTextVersion: string
   ): Promise<ConnectInstitutionResponse>;
   connectPublicInstitutions(
-    idnp: string,
     institutionIds: string[],
     consentTextVersion: string
   ): Promise<ConnectPublicInstitutionsResponse>;
