@@ -32,8 +32,15 @@ with a sample file behind each demo document.
 All three are safe to repeat.
 
 **Demo accounts** (see [backend/db/README.md](backend/db/README.md)): phone
-`+37369000001` (also `…02`, `…03`, and caregivers `+37369100001`, `…02`),
-password `Parola123!`.
+`+37369000001` (also `…02` to `…07`, and caregivers `+37369100001`, `…02`),
+password `Parola123!`. Each patient has several documents with real originals
+(PDFs, scans, photos of prescriptions and pharmacy receipts).
+
+**Document scanning (OCR):** sidebar → *Scan a document*. Upload a photo or PDF; the
+backend reads it with Tesseract (Romanian, Russian, English) and suggests the type,
+date, doctor, lab values and medications, which you confirm and save. Test files are
+in [demo/ocr](demo/ocr/README.md); the engine choice is backed by
+[experiments/ocr_benchmark](experiments/ocr_benchmark/README.md).
 
 **Sign-in codes** are emailed to the account's address. In Docker every email lands in
 Mailpit, http://localhost:8025 (demo accounts use `first.last@example.com`). Running the
