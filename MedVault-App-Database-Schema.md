@@ -557,7 +557,7 @@ CREATE TABLE medvault.caregiver_permissions (
 );
 ```
 
-`patient_info` permission controls whether the caregiver sees the patient's weight/height (there is no IDNP to show).
+Every active caregiver sees the patient's profile (name, date of birth, weight/height; there is no IDNP to show) without a `patient_info` row (migration 0016). A `patient_info` row only matters for `can_upload`, which lets the caregiver record a measurement.
 
 ---
 
@@ -904,6 +904,8 @@ The middleware runs `SET LOCAL app.current_user_id = '<uuid>'` inside each trans
 --     proxying live institutional data, so the database and the API can't disagree about permissions.
 --   * It checks the specific link, category and action, not just "is a caregiver" (task breakdown, Epic 3).
 --   * Requiring status = 'active' makes revocation effective on the very next query (FR9, TC-SEC-10).
+--   * Migration 0016 adds one implicit grant: 'view' on 'patient_info' for any active link, so a
+--     caregiver always knows who they care for. The other actions on it still need a row.
 --   * SECURITY DEFINER: it must read caregiver_links/permissions regardless of the caller's own policies
 --     on those tables. search_path is pinned so a malicious object in another schema can't hijack it.
 CREATE FUNCTION medvault.caregiver_can(
@@ -960,7 +962,7 @@ CREATE POLICY profiles_owner ON medvault.patient_profiles
   USING (user_id = medvault.current_user_id())
   WITH CHECK (user_id = medvault.current_user_id());
 
--- patient_profiles: a caregiver granted 'patient_info' view can read (not edit) weight/height.
+-- patient_profiles: every active caregiver can read (not edit) weight/height (caregiver_can, migration 0016).
 CREATE POLICY profiles_caregiver_read ON medvault.patient_profiles FOR SELECT
   USING (medvault.caregiver_can(user_id, 'patient_info', 'view'));
 

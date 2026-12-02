@@ -75,6 +75,8 @@ LINKS = [
 ]
 
 # Per-link permissions: link_id -> [(category, can_view, can_view_original, can_export, can_upload)]
+# Every active caregiver sees the patient's profile (migration 0016), so patient_info
+# rows are only here to let a caregiver record measurements (can_upload).
 PERMISSIONS = {
     LINKS[0][0]: [
         ("prescriptions", True, True, True, False),
@@ -104,7 +106,6 @@ PERMISSIONS = {
         ("diagnoses", True, True, False, False),
         ("analyses", True, True, False, False),
         ("prescriptions", True, False, False, False),
-        ("patient_info", True, False, False, False),
     ],
 }
 
