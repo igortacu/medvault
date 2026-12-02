@@ -65,13 +65,25 @@ PERMISSIONS = {
     ],
 }
 
+# Fixture patient ids in the mock API (institution_mock/fixtures/<institution>/Patient.json).
+MOCK_REFS = {
+    "maria": {
+        "imsp-scr-t-mosneaga": "Patient/pat-41128",
+        "medpark": "Patient/pat-20214",
+        "imsp-institutul-cardiologie": "Patient/pat-26265",
+    },
+}
+# Refs written by earlier versions of this seed that match no mock patient.
+_STALE_REFS = ["Patient/pat-001", "Patient/pat-101"]
+
 SCOPES = ["patient/Patient.read", "patient/Observation.read", "offline_access"]
 
 # Connections: (id, patient, institution external_id, origin, status, fhir_patient_ref)
 CONNECTIONS = [
-    (UUID("40000000-0000-0000-0000-000000000001"), _P1, "imsp-scr-t-mosneaga", "auto_public", "active", "Patient/pat-001"),
-    (UUID("40000000-0000-0000-0000-000000000002"), _P1, "medpark", "user_added", "active", "Patient/pat-101"),
-    (UUID("40000000-0000-0000-0000-000000000003"), _P1, "imsp-institutul-cardiologie", "auto_public", "revoked", "Patient/pat-001"),
+    (UUID("40000000-0000-0000-0000-000000000001"), _P1, "imsp-scr-t-mosneaga", "auto_public", "active", MOCK_REFS["maria"]["imsp-scr-t-mosneaga"]),
+    (UUID("40000000-0000-0000-0000-000000000002"), _P1, "medpark", "user_added", "active", MOCK_REFS["maria"]["medpark"]),
+    (UUID("40000000-0000-0000-0000-000000000003"), _P1, "imsp-institutul-cardiologie", "auto_public", "revoked", MOCK_REFS["maria"]["imsp-institutul-cardiologie"]),
+    # Ion has no record in the mock API; this ref is a placeholder.
     (UUID("40000000-0000-0000-0000-000000000004"), _P2, "imsp-scr-t-mosneaga", "auto_public", "active", "Patient/pat-001"),
     (UUID("40000000-0000-0000-0000-000000000005"), _P3, "medpark", "user_added", "no_match", None),
 ]
@@ -210,7 +222,9 @@ def seed_connections(cur) -> None:
                refresh_token_ciphertext, token_key_version, connected_at,
                last_fetched_at, revoked_at, revoked_by_user_id, failure_reason)
             VALUES (%s, %s, %s, %s, %s, 'v1', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-            ON CONFLICT (id) DO NOTHING
+            ON CONFLICT (id) DO UPDATE
+              SET fhir_patient_ref = EXCLUDED.fhir_patient_ref
+              WHERE medvault.institution_connections.fhir_patient_ref = ANY(%s)
             """,
             (
                 str(cid), str(patient), str(inst[ext]), origin, status,
@@ -227,6 +241,7 @@ def seed_connections(cur) -> None:
                 now if revoked else None,                 # revoked_at
                 str(patient) if revoked else None,        # revoked_by_user_id
                 "no_match" if status == "no_match" else None,
+                _STALE_REFS,  # earlier seeds' refs get the mock patient id
             ),
         )
 
