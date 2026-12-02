@@ -27,9 +27,9 @@ python -m db.seed_dev
 Expected output (row counts):
 
 ```
-users 5 · patient_profiles 3 · caregiver_links 3 · caregiver_permissions 5
-institution_connections 5 · documents 4 · data_exports 1 · audit_logs 3
-document files 4
+users 6 · patient_profiles 4 · caregiver_links 7 · caregiver_permissions 17
+institution_connections 7 · documents 16 · data_exports 1 · audit_logs 9
+document files 16
 ```
 
 `institutions` (10) come from migration `0007`, not this script.
@@ -41,15 +41,32 @@ goes to the email (open it in Mailpit, http://localhost:8025).
 
 | Person | Role | Phone | Email |
 |---|---|---|---|
-| Maria Rusu | patient | `+37369000001` | `maria.rusu@example.com` |
+| Maria Rusu | patient **and** caregiver (of Ion, Elena, Martin) — showcase account | `+37369000001` | `maria.rusu@example.com` |
 | Ion Popa | patient | `+37369000002` | `ion.popa@example.com` |
-| Elena Ciobanu | patient | `+37369000003` | `elena.ciobanu@example.com` |
+| Elena Ciobanu | patient (former caregiver of Maria, revoked) | `+37369000003` | `elena.ciobanu@example.com` |
+| Martin Rusu | patient | `+37369000004` | `martin.rusu@example.com` |
 | Andrei Rusu | caregiver (of Maria) | `+37369100001` | `andrei.rusu@example.com` |
 | Daniela Munteanu | caregiver (of Ion; pending invite from Maria) | `+37369100002` | `daniela.munteanu@example.com` |
 
-Highlights: Maria has active connections (Timofei Moșneaga, Medpark), a revoked one
-(Cardiologie) and 3 documents; Elena has a `no_match` connection; Andrei can view
-Maria's prescriptions/analyses/certificates and update her measurement.
+### Maria Rusu: one account for (almost) everything
+
+- **Her own vault:** documents in all five document categories (one uploaded by her
+  caregiver Andrei), measurements, a ready export, active connections (Timofei
+  Moșneaga, Medpark) and a revoked one (Cardiologie).
+- **Her caregivers:** Andrei (active), Daniela (pending invite), Elena (revoked).
+- **People she cares for** (switch vault to see them):
+  - **Ion Popa:** broad access. Every category, originals, export and upload on
+    analyses/prescriptions; he has a document uploaded by Maria.
+  - **Elena Ciobanu:** narrow access. Analyses only, view only; her prescription
+    stays hidden (403).
+  - **Martin Rusu:** medium access. Diagnoses and analyses with originals,
+    prescriptions and patient info view-only.
+
+Not covered by seed data: an *incoming* pending invite (no endpoint lists invites
+sent to you yet), and working institution records. The mock API keeps its tokens
+in memory, so seeded connections hold placeholder tokens; to see real records,
+connect through the app with IDNP `2001234567890` (Maria) or `0798727493313` (Martin).
+Elena has a `no_match` connection.
 
 ## Coherence with the other systems
 
