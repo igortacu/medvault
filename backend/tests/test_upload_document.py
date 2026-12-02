@@ -149,7 +149,9 @@ class UploadDocumentTests(unittest.IsolatedAsyncioTestCase):
             await self._upload(db, minio, file=FakeUpload(b""))
         self.assertEqual(raised.exception.status_code, 400)
         self.assertEqual(len(minio.put_calls), 0)
-        self.assertEqual(db.audit_calls[-1]["outcome"], "rejected")
+        # audit_logs_outcome_check allows success/denied/failure only.
+        self.assertEqual(db.audit_calls[-1]["outcome"], "failure")
+        self.assertIn('"reason": "rejected"', db.audit_calls[-1]["metadata"])
 
     async def test_oversized_file_rejected(self):
         db, minio = FakeDB(), FakeMinio()

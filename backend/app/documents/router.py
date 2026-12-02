@@ -332,12 +332,17 @@ async def upload_document(
     actor = UUID(str(ctx.user_id))
     target = patient_id or actor
 
-    async def reject(code: int, detail: str, outcome: str = "rejected") -> HTTPException:
+    # audit_logs.outcome allows only success/denied/failure (audit_logs_outcome_check):
+    # an invalid upload is a "failure", marked as rejected in the metadata.
+    async def reject(code: int, detail: str, outcome: str = "failure") -> HTTPException:
+        extra = {"category": category, "document_type": document_type}
+        if outcome == "failure" and code < 500:
+            extra["reason"] = "rejected"
         await _audit_upload(
             ctx,
             subject_patient_id=target,
             outcome=outcome,
-            extra={"category": category, "document_type": document_type},
+            extra=extra,
         )
         await ctx.db.commit()
         return HTTPException(status_code=code, detail=detail)
