@@ -51,12 +51,9 @@ interface BackendCaredPatientItem {
   status: CaregiverLinkStatus;
   since?: string | null;
   permissions: BackendPermissionItem[];
-}
-
-interface BackendPatientBasics {
-  first_name: string | null;
-  last_name: string | null;
-  date_of_birth: string | null;
+  first_name?: string | null;
+  last_name?: string | null;
+  date_of_birth?: string | null;
 }
 
 const ALL_CATEGORIES: DataCategory[] = [
@@ -86,20 +83,15 @@ async function getCaregiver(linkId: string): Promise<Caregiver> {
   return toCaregiver(link);
 }
 
-// /caregivers/patients has no names, so read each patient's basics (a
-// caregiver may read them, see migration 0008). The phone isn't exposed.
-async function toCareRecipient(
-  item: BackendCaredPatientItem
-): Promise<CareRecipient> {
-  const basics = await request<BackendPatientBasics>(
-    `/patient-info?patient_id=${encodeURIComponent(item.patient_user_id)}`
-  ).catch(() => null);
+// /caregivers/patients carries each patient's name and birth date (when they
+// share patient_info, see migration 0008). The phone isn't exposed.
+function toCareRecipient(item: BackendCaredPatientItem): CareRecipient {
   return {
     linkId: item.link_id,
     patientId: item.patient_user_id,
-    name: `${basics?.first_name ?? ''} ${basics?.last_name ?? ''}`.trim(),
+    name: `${item.first_name ?? ''} ${item.last_name ?? ''}`.trim(),
     phone: '',
-    birthDate: basics?.date_of_birth ?? undefined,
+    birthDate: item.date_of_birth ?? undefined,
     since: item.since ?? '',
     status: item.status,
     permissions: toCaregiverPermissions(item.link_id, item.permissions),
@@ -118,21 +110,26 @@ const caregiverService: CaregiverService = {
     const items = await request<BackendCaredPatientItem[]>(
       '/caregivers/patients'
     );
-    return Promise.all(items.map(toCareRecipient));
+    return items.map(toCareRecipient);
   },
 
-  async findUserByPhone(phone) {
-    return request(`/users/lookup?phone=${encodeURIComponent(phone)}`);
-  },
-
+  // The invite names the person; what they may see is set on the new link.
   async inviteCaregiver(request_) {
-    return request(`/patients/${request_.patientId}/caregivers`, {
+    const link = await request<{ id: string }>('/caregivers/invite', {
       method: 'POST',
       body: JSON.stringify({
-        caregiver_user_id: request_.caregiverUserId,
-        permissions: request_.permissions,
+        first_name: request_.firstName,
+        last_name: request_.lastName,
+        phone: request_.phone,
       }),
     });
+    if (request_.permissions.length > 0) {
+      await caregiverService.updateCaregiverPermissions({
+        linkId: link.id,
+        permissions: request_.permissions,
+      });
+    }
+    return getCaregiver(link.id);
   },
 
   // The UI grants view access per category; send every category so the
