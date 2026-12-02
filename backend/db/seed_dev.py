@@ -60,6 +60,8 @@ LINKS = [
     (UUID("30000000-0000-0000-0000-000000000004"), _P2, _P1, "Maria", "Rusu", "+37369000001", "active"),
     (UUID("30000000-0000-0000-0000-000000000005"), _P3, _P1, "Maria", "Rusu", "+37369000001", "active"),
     (UUID("30000000-0000-0000-0000-000000000006"), _P4, _P1, "Maria", "Rusu", "+37369000001", "active"),
+    # A past caregiver of Maria, revoked by her: her list shows active, pending and revoked.
+    (UUID("30000000-0000-0000-0000-000000000007"), _P1, _P3, "Elena", "Ciobanu", "+37369000003", "revoked"),
 ]
 
 # Per-link permissions: link_id -> [(category, can_view, can_view_original, can_export, can_upload)]
@@ -69,6 +71,7 @@ PERMISSIONS = {
         ("analyses", True, True, False, False),
         ("certificates", True, False, False, False),
         ("patient_info", True, False, False, True),  # may update Maria's measurement
+        ("other_med_info", True, False, False, True),  # uploaded Maria's allergy record
     ],
     LINKS[1][0]: [
         ("prescriptions", True, False, False, False),
@@ -135,6 +138,13 @@ DOCUMENTS = [
      "Blood test results (self-scanned)", "application/pdf", "pdf", datetime.date(2026, 5, 20), "Hematology", None, None),
     (UUID("50000000-0000-0000-0000-000000000004"), _P1, _P1, "diagnoses", "diagnosis_record",
      "Cardiology diagnosis note", "application/pdf", "pdf", datetime.date(2026, 3, 10), "Cardiology", "IMSP Institutul de Cardiologie", "Dr. Mihai Popa"),
+    # Maria: fill the categories she was missing; one uploaded by her caregiver Andrei.
+    (UUID("50000000-0000-0000-0000-000000000005"), _P1, _P1, "analyses", "blood_test",
+     "Complete blood count", "application/pdf", "pdf", datetime.date(2026, 6, 15), "Hematology", "Medpark", "Dr. Ana Cojocaru"),
+    (UUID("50000000-0000-0000-0000-000000000006"), _P1, _P1, "analyses", "ecg_report",
+     "ECG report", "application/pdf", "pdf", datetime.date(2026, 8, 21), "Cardiology", "IMSP Institutul de Cardiologie", "Dr. Mihai Popa"),
+    (UUID("50000000-0000-0000-0000-000000000007"), _P1, _C1, "other_med_info", "allergy_record",
+     "Penicillin allergy record", "image/jpeg", "jpg", datetime.date(2026, 7, 3), "Allergology", "Terramed", "Dr. Victor Moraru"),
     # Ion: content in every category Maria can see; one uploaded by Maria as his caregiver.
     (UUID("50000000-0000-0000-0000-000000000008"), _P2, _P2, "diagnoses", "consultation_report",
      "Neurology consultation", "application/pdf", "pdf", datetime.date(2026, 2, 18), "Neurology", "Spitalul Clinic Republican „Timofei Moșneaga”", "Dr. Sergiu Lungu"),
@@ -228,21 +238,31 @@ def seed_users_and_profiles(cur, ph: PasswordHasher) -> None:
 
 
 def seed_caregivers(cur) -> None:
+    now = datetime.datetime.now(datetime.timezone.utc)
     for lid, patient, caregiver, inv_first, inv_last, inv_phone, status in LINKS:
-        responded = "now()" if status == "active" else "NULL"
+        revoked = status == "revoked"
+        # A revoked link was accepted earlier, then revoked by the patient.
+        invited_at = now - datetime.timedelta(days=120) if revoked else now
+        responded_at = (
+            now - datetime.timedelta(days=118) if revoked
+            else now if status == "active" else None
+        )
         cur.execute(
-            f"""
+            """
             INSERT INTO medvault.caregiver_links
               (id, patient_user_id, caregiver_user_id,
                invited_first_name, invited_last_name, invited_phone_e164,
-               status, responded_at)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, {responded})
+               status, invited_at, responded_at, revoked_at, revoked_by_user_id)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             ON CONFLICT (id) DO NOTHING
             """,
             (
                 str(lid), str(patient),
                 str(caregiver) if caregiver else None,
                 inv_first, inv_last, inv_phone, status,
+                invited_at, responded_at,
+                now - datetime.timedelta(days=30) if revoked else None,
+                str(patient) if revoked else None,
             ),
         )
 
