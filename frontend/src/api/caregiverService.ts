@@ -98,6 +98,38 @@ function toCareRecipient(item: BackendCaredPatientItem): CareRecipient {
   };
 }
 
+// Invites addressed to my phone (GET /caregivers/invites, migration 0015):
+// not links of mine yet, so /caregivers/patients cannot list them.
+interface BackendPendingInvite {
+  link_id: string;
+  patient_user_id: string;
+  patient_first_name: string;
+  patient_last_name: string;
+  invited_at?: string | null;
+  categories: DataCategory[];
+}
+
+function toPendingRecipient(invite: BackendPendingInvite): CareRecipient {
+  return {
+    linkId: invite.link_id,
+    patientId: invite.patient_user_id,
+    name: `${invite.patient_first_name} ${invite.patient_last_name}`.trim(),
+    phone: '',
+    since: invite.invited_at ?? '',
+    status: 'pending',
+    permissions: toCaregiverPermissions(
+      invite.link_id,
+      invite.categories.map((category) => ({
+        category,
+        can_view: true,
+        can_view_original: false,
+        can_export: false,
+        can_upload: false,
+      }))
+    ),
+  };
+}
+
 const caregiverService: CaregiverService = {
   // Both lists are scoped to the signed-in user by the backend, so the
   // id arguments are ignored.
@@ -106,11 +138,13 @@ const caregiverService: CaregiverService = {
     return links.map(toCaregiver);
   },
 
+  // People I care for (active) plus the invites still waiting for my answer.
   async getUsersICareFor() {
-    const items = await request<BackendCaredPatientItem[]>(
-      '/caregivers/patients'
-    );
-    return items.map(toCareRecipient);
+    const [items, invites] = await Promise.all([
+      request<BackendCaredPatientItem[]>('/caregivers/patients'),
+      request<BackendPendingInvite[]>('/caregivers/invites'),
+    ]);
+    return [...invites.map(toPendingRecipient), ...items.map(toCareRecipient)];
   },
 
   // The invite names the person; what they may see is set on the new link.

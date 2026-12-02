@@ -356,6 +356,46 @@ async def list_cared_patients(
     return items
 
 
+class PendingInviteItem(BaseModel):
+    """An invite addressed to the caller's phone, waiting for them to accept."""
+
+    link_id: UUID
+    patient_user_id: UUID
+    patient_first_name: str
+    patient_last_name: str
+    invited_at: datetime.datetime | None = None
+    categories: list[str] = []
+
+
+@router.get("/invites", response_model=list[PendingInviteItem])
+async def list_pending_invites(
+    ctx: RequestContext = Depends(get_request_context),
+) -> list[PendingInviteItem]:
+    """Invites to become someone's caregiver, addressed to my phone. They are not
+    visible through RLS until accepted, hence the SECURITY DEFINER function (0015)."""
+    rows = (
+        await ctx.db.execute(
+            text(
+                "SELECT link_id, patient_user_id, patient_first_name, patient_last_name, "
+                "invited_at, categories FROM medvault.caregiver_pending_invites()"
+            )
+        )
+    ).all()
+    await _audit(ctx, action="list_pending_invites", outcome="success")
+    await ctx.db.commit()
+    return [
+        PendingInviteItem(
+            link_id=row[0],
+            patient_user_id=row[1],
+            patient_first_name=row[2],
+            patient_last_name=row[3],
+            invited_at=row[4],
+            categories=list(row[5] or []),
+        )
+        for row in rows
+    ]
+
+
 # --- Modify permissions -------------------------------------------------------
 class PermissionUpdate(BaseModel):
     category: str

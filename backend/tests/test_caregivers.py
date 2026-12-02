@@ -37,6 +37,9 @@ class FakeResult:
     def first(self):
         return self._rows[0] if self._rows else None
 
+    def all(self):
+        return self._rows
+
 
 class FakeDB:
     def __init__(
@@ -201,6 +204,16 @@ class ListTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(items[0].status, "active")
         # The name comes with the list: no per-patient request needed.
         self.assertEqual((items[0].first_name, items[0].last_name), ("Maria", "Rusu"))
+
+    async def test_invitee_sees_pending_invites_addressed_to_them(self):
+        link_id = uuid4()
+        row = (link_id, PATIENT, "Maria", "Rusu", None, ["prescriptions"])
+        db = FakeDB(results=[FakeResult([row])])
+        items = await caregivers.list_pending_invites(_ctx(db))
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0].link_id, link_id)
+        self.assertEqual(items[0].patient_first_name, "Maria")
+        self.assertEqual(items[0].categories, ["prescriptions"])
 
 
 class FakeRedis:
