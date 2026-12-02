@@ -2,6 +2,19 @@ import type { DataCategory } from './types';
 
 export type CaregiverLinkStatus = 'pending' | 'active' | 'rejected' | 'revoked';
 
+/**
+ * The categories a patient chooses to share with a caregiver. patient_info is
+ * not one of them: every active caregiver sees the patient's profile
+ * (backend migration 0016).
+ */
+export const GRANTABLE_CATEGORIES: DataCategory[] = [
+  'diagnoses',
+  'certificates',
+  'analyses',
+  'prescriptions',
+  'other_med_info',
+];
+
 export type CaregiverLink = {
   id: string;
   patient_id: string;

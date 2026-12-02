@@ -11,6 +11,7 @@ import { useToast } from './Toast';
 import { categoryLabel } from '../features/caregiver/categoryLabels';
 import { formatDate } from '../utils/formatDate';
 import { cn } from '../lib/cn';
+import { GRANTABLE_CATEGORIES } from '../api/caregiver.types';
 import type { CareRecipient } from '../api/caregiver.types';
 
 interface CaregiverRequestsMenuProps {
@@ -83,7 +84,9 @@ export function CaregiverRequestsMenu({
   }
 
   const sharedCategories =
-    selectedRequest?.permissions.filter((p) => p.granted) ?? [];
+    selectedRequest?.permissions.filter(
+      (p) => p.granted && GRANTABLE_CATEGORIES.includes(p.category)
+    ) ?? [];
 
   return (
     <div className={cn('relative', className)}>

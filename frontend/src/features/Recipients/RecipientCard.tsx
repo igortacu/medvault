@@ -7,6 +7,7 @@ import { Button } from '../../components/Button';
 import { categoryLabel } from '../caregiver/categoryLabels';
 import { formatDate } from '../../utils/formatDate';
 import { cn } from '../../lib/cn';
+import { GRANTABLE_CATEGORIES } from '../../api/caregiver.types';
 import type { CareRecipient } from '../../api/caregiver.types';
 
 export interface RecipientCardProps {
@@ -43,7 +44,9 @@ export function RecipientCard({
   isActive,
 }: RecipientCardProps) {
   const { t } = useTranslation('caregiver');
-  const grantedPermissions = recipient.permissions.filter((p) => p.granted);
+  const grantedPermissions = recipient.permissions.filter(
+    (p) => p.granted && GRANTABLE_CATEGORIES.includes(p.category)
+  );
   const details = [
     recipient.birthDate &&
       t('card.age', { count: getAge(recipient.birthDate) }),

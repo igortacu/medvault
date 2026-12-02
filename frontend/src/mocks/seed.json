@@ -292,11 +292,6 @@
       },
       {
         "caregiver_link_id": "link-1",
-        "category": "patient_info",
-        "granted": true
-      },
-      {
-        "caregiver_link_id": "link-1",
         "category": "diagnoses",
         "granted": false
       },
@@ -323,11 +318,6 @@
       {
         "caregiver_link_id": "link-4",
         "category": "certificates",
-        "granted": true
-      },
-      {
-        "caregiver_link_id": "link-4",
-        "category": "patient_info",
         "granted": true
       },
       {

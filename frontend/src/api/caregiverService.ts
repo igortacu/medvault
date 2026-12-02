@@ -2,6 +2,7 @@
 // Same interface as mockCaregiverService.ts (both implement CaregiverService),
 // but backed by the real backend.
 
+import { GRANTABLE_CATEGORIES } from './caregiver.types';
 import type {
   CareRecipient,
   Caregiver,
@@ -56,15 +57,6 @@ interface BackendCaredPatientItem {
   date_of_birth?: string | null;
 }
 
-const ALL_CATEGORIES: DataCategory[] = [
-  'diagnoses',
-  'certificates',
-  'analyses',
-  'prescriptions',
-  'patient_info',
-  'other_med_info',
-];
-
 function toCaregiver(link: BackendCaregiverLinkItem): Caregiver {
   return {
     linkId: link.id,
@@ -83,8 +75,8 @@ async function getCaregiver(linkId: string): Promise<Caregiver> {
   return toCaregiver(link);
 }
 
-// /caregivers/patients carries each patient's name and birth date (when they
-// share patient_info, see migration 0008). The phone isn't exposed.
+// /caregivers/patients carries each patient's name and birth date (every
+// active caregiver may see them, see migration 0016). The phone isn't exposed.
 function toCareRecipient(item: BackendCaredPatientItem): CareRecipient {
   return {
     linkId: item.link_id,
@@ -166,13 +158,14 @@ const caregiverService: CaregiverService = {
     return getCaregiver(link.id);
   },
 
-  // The UI grants view access per category; send every category so the
-  // unchecked ones are revoked.
+  // The UI grants view access per category; send every grantable category so
+  // the unchecked ones are revoked. patient_info is left alone: viewing it is
+  // implicit, and its row only carries the right to record measurements.
   async updateCaregiverPermissions(request_) {
     await request(`/caregivers/links/${request_.linkId}/permissions`, {
       method: 'PUT',
       body: JSON.stringify({
-        permissions: ALL_CATEGORIES.map((category) => ({
+        permissions: GRANTABLE_CATEGORIES.map((category) => ({
           category,
           can_view: request_.permissions.includes(category),
         })),
