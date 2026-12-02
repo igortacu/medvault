@@ -1,0 +1,1582 @@
+{
+  "info": {
+    "name": "MedVault API",
+    "description": "The normal MedVault flow, end to end, against the local Docker stack (docker compose up). Run the folders in order, or the whole collection with the Runner. Sign-in codes are read from Mailpit (http://localhost:8025). Demo accounts share the password Parola123!.\n\nEvery route is under /api/v1, the same URLs the web app calls through its proxy. Requests never carry a user or patient id: the backend takes the vault from the session (see folder 8).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0 · Health",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{origin}}/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1 · Sign up a new patient (with IDNP)",
+      "item": [
+        {
+          "name": "Sign up",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/signup",
+            "description": "Every patient gives an IDNP at signup: 13 digits with a valid control digit, unique across accounts, stored encrypted and never changeable. The pre-request script makes a fresh phone, email and valid IDNP each run.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Ana\",\n  \"last_name\": \"Postman\",\n  \"phone\": \"{{newPhone}}\",\n  \"email\": \"{{newEmail}}\",\n  \"date_of_birth\": \"1990-05-17\",\n  \"password\": \"{{password}}\",\n  \"idnp\": \"{{newIdnp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = n => Array.from({length: n}, () => Math.floor(Math.random() * 10)).join('');",
+                  "const first12 = '2' + r(11);",
+                  "const w = [7,3,1,7,3,1,7,3,1,7,3,1];",
+                  "const check = first12.split('').reduce((s, d, i) => s + Number(d) * w[i], 0) % 10;",
+                  "pm.collectionVariables.set('newIdnp', first12 + check);",
+                  "pm.collectionVariables.set('newPhone', '+3736' + r(7));",
+                  "pm.collectionVariables.set('newEmail', 'ana.postman.' + r(6) + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('challengeId', pm.response.json().challenge_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign up with an invalid IDNP (rejected)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/signup",
+            "description": "Wrong control digit: 422 with a field error for idnp.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Ana\",\n  \"last_name\": \"Postman\",\n  \"phone\": \"+37369999990\",\n  \"email\": \"bad.idnp@example.com\",\n  \"date_of_birth\": \"1990-05-17\",\n  \"password\": \"{{password}}\",\n  \"idnp\": \"2001234567890\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 422', () => pm.response.to.have.status(422));",
+                  "pm.test('idnp error', () => pm.expect(pm.response.json().detail.errors).to.have.property('idnp'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read the emailed code (Mailpit)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{mailpit}}/api/v1/message/latest",
+            "description": "Docker sends every email to Mailpit. Takes the 6-digit code from the newest one."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const m = pm.response.json().Subject.match(/(\\d{6})/);",
+                  "pm.test('code found', () => pm.expect(m).to.not.be.null);",
+                  "pm.collectionVariables.set('code', m[1]);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify the signup code",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/signup/verify",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"challenge_id\": \"{{challengeId}}\",\n  \"code\": \"{{code}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('IDNP is masked', () => pm.expect(pm.response.json().idnp_masked).to.include('•'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Who am I",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign out",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/auth/logout"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('2xx', () => pm.expect(pm.response.code).to.be.within(200, 204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 · Sign in (demo patient Maria Rusu)",
+      "item": [
+        {
+          "name": "Sign in as Maria (phone + password)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{patientPhone}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('challengeId', pm.response.json().challenge_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read the emailed code (Mailpit)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{mailpit}}/api/v1/message/latest",
+            "description": "Docker sends every email to Mailpit. Takes the 6-digit code from the newest one."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const m = pm.response.json().Subject.match(/(\\d{6})/);",
+                  "pm.test('code found', () => pm.expect(m).to.not.be.null);",
+                  "pm.collectionVariables.set('code', m[1]);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify the code (opens the session)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login/verify",
+            "description": "Sets the session_id cookie; Postman sends it on every later request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"challenge_id\": \"{{challengeId}}\",\n  \"code\": \"{{code}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Who am I (IDNP masked)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3 · Profile",
+      "item": [
+        {
+          "name": "Patient info",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/patient-info"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('URL carries no user or patient id', () => {",
+                  "  const url = pm.request.url.toString();",
+                  "  pm.expect(url).to.not.include('patient_id');",
+                  "  pm.expect(url).to.not.include('/patients/');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update weight and height",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/patient-info",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"weight_kg\": 72.4,\n  \"height_cm\": 164\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('URL carries no user or patient id', () => {",
+                  "  const url = pm.request.url.toString();",
+                  "  pm.expect(url).to.not.include('patient_id');",
+                  "  pm.expect(url).to.not.include('/patients/');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4 · Connect hospitals (own IDNP only)",
+      "item": [
+        {
+          "name": "Institution catalogue",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/institutions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const all = pm.response.json();",
+                  "pm.collectionVariables.set('publicInstitutionId', all.find(i => i.type === 'public').id);",
+                  "pm.collectionVariables.set('privateInstitutionId', all.find(i => i.type === 'private').id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My connections",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/institution-connections"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Connect with someone else's IDNP (rejected)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/institutions/{{privateInstitutionId}}/connect",
+            "description": "The client cannot choose the IDNP: the body may only carry the consent. The backend sends the account's own IDNP, name and birth date to the hospital.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idnp\": \"0549206992192\",\n  \"consent_text_version\": \"2026-10\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Connect one private institution",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/institutions/{{privateInstitutionId}}/connect",
+            "description": "409 if it is already connected or pending (disconnect it below and run again).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"consent_text_version\": \"2026-10\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 or 409', () => pm.expect(pm.response.code).to.be.oneOf([200, 409]));",
+                  "if (pm.response.code === 200) pm.collectionVariables.set('authorizeUrl', pm.response.json().authorize_url);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Authorize at the hospital (follows the OAuth redirects)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{authorizeUrl}}",
+            "description": "What the browser does: the hospital mock matches the patient and redirects to /api/v1/institutions/callback, which stores the tokens and redirects to the frontend. The last hop needs the frontend running; the connection is active either way."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('authorizeUrl')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset('authorizeUrl');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Connect the public institutions (one consent)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/institutions/connect",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"consent_text_version\": \"2026-10\",\n  \"institution_ids\": [\n    \"{{publicInstitutionId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My connections (now active)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/institution-connections"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const active = pm.response.json().find(c => c.status === 'active');",
+                  "if (active) pm.collectionVariables.set('connectionId', active.id);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5 · Records and filters (no ids in the URL)",
+      "item": [
+        {
+          "name": "Diagnoses",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/diagnostics"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('URL carries no user or patient id', () => {",
+                  "  const url = pm.request.url.toString();",
+                  "  pm.expect(url).to.not.include('patient_id');",
+                  "  pm.expect(url).to.not.include('/patients/');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Analyses",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/analyses"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('URL carries no user or patient id', () => {",
+                  "  const url = pm.request.url.toString();",
+                  "  pm.expect(url).to.not.include('patient_id');",
+                  "  pm.expect(url).to.not.include('/patients/');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Prescriptions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/prescriptions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('URL carries no user or patient id', () => {",
+                  "  const url = pm.request.url.toString();",
+                  "  pm.expect(url).to.not.include('patient_id');",
+                  "  pm.expect(url).to.not.include('/patients/');",
+                  "});",
+                  "const items = pm.response.json().items || [];",
+                  "const inst = items.find(i => (i.original_path || '').startsWith('institution:'));",
+                  "if (inst) pm.collectionVariables.set('institutionalRef', inst.original_path);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Prescriptions — self-uploaded only",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/prescriptions?source=Self-uploaded"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('URL carries no user or patient id', () => {",
+                  "  const url = pm.request.url.toString();",
+                  "  pm.expect(url).to.not.include('patient_id');",
+                  "  pm.expect(url).to.not.include('/patients/');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Prescriptions — by specialty",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/prescriptions?specialty=Cardiologie"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('URL carries no user or patient id', () => {",
+                  "  const url = pm.request.url.toString();",
+                  "  pm.expect(url).to.not.include('patient_id');",
+                  "  pm.expect(url).to.not.include('/patients/');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Certificates",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/certificates"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('URL carries no user or patient id', () => {",
+                  "  const url = pm.request.url.toString();",
+                  "  pm.expect(url).to.not.include('patient_id');",
+                  "  pm.expect(url).to.not.include('/patients/');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Other medical info",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/other-med-info"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('URL carries no user or patient id', () => {",
+                  "  const url = pm.request.url.toString();",
+                  "  pm.expect(url).to.not.include('patient_id');",
+                  "  pm.expect(url).to.not.include('/patients/');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Original of an institutional prescription",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/documents/institutional-original?ref={{institutionalRef}}&category=prescriptions"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('institutionalRef')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('URL carries no user or patient id', () => {",
+                  "  const url = pm.request.url.toString();",
+                  "  pm.expect(url).to.not.include('patient_id');",
+                  "  pm.expect(url).to.not.include('/patients/');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6 · Upload a document",
+      "item": [
+        {
+          "name": "Upload a prescription (PDF)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/documents/upload",
+            "description": "If Postman cannot find the file, pick backend/db/sample_files/sample.pdf (or any PDF/JPEG/PNG) in the Body tab.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "backend/db/sample_files/sample.pdf"
+                },
+                {
+                  "key": "category",
+                  "value": "prescriptions",
+                  "type": "text"
+                },
+                {
+                  "key": "document_type",
+                  "value": "prescription",
+                  "type": "text"
+                },
+                {
+                  "key": "title",
+                  "value": "Uploaded from Postman",
+                  "type": "text"
+                },
+                {
+                  "key": "document_date",
+                  "value": "2026-11-30",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('documentId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Open the uploaded original",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/documents/{{documentId}}/original"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7 · Export",
+      "item": [
+        {
+          "name": "Request a PDF export",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/exports",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categories\": [\n    \"prescriptions\",\n    \"diagnoses\"\n  ],\n  \"format\": \"pdf\",\n  \"language\": \"en\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 202', () => pm.response.to.have.status(202));",
+                  "pm.test('URL carries no user or patient id', () => {",
+                  "  const url = pm.request.url.toString();",
+                  "  pm.expect(url).to.not.include('patient_id');",
+                  "  pm.expect(url).to.not.include('/patients/');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My exports",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/exports",
+            "description": "The PDF is made in the background: run again after a second if none is ready yet."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('URL carries no user or patient id', () => {",
+                  "  const url = pm.request.url.toString();",
+                  "  pm.expect(url).to.not.include('patient_id');",
+                  "  pm.expect(url).to.not.include('/patients/');",
+                  "});",
+                  "const ready = pm.response.json().find(e => e.download_url);",
+                  "if (ready) pm.collectionVariables.set('downloadUrl', ready.download_url);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Download the export",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}{{downloadUrl}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('downloadUrl')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "8 · Caregiver: invite, accept, open the patient's vault",
+      "item": [
+        {
+          "name": "People with access to me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/caregivers"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const old = pm.response.json().find(l => l.phone === pm.collectionVariables.get('inviteePhone') && ['pending', 'active'].includes(l.status));",
+                  "if (old) pm.collectionVariables.set('oldLinkId', old.id); else pm.collectionVariables.unset('oldLinkId');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Remove an earlier invite to Ion (re-runs only)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/caregivers/links/{{oldLinkId}}/revoke"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('oldLinkId')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invite Ion Popa as caregiver",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/caregivers/invite",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Ion\",\n  \"last_name\": \"Popa\",\n  \"phone\": \"{{inviteePhone}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('linkId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Let Ion see prescriptions and diagnoses",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/caregivers/links/{{linkId}}/permissions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"permissions\": [\n    {\n      \"category\": \"prescriptions\",\n      \"can_view\": true\n    },\n    {\n      \"category\": \"diagnoses\",\n      \"can_view\": true\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign out (Maria)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/auth/logout"
+          },
+          "event": []
+        },
+        {
+          "name": "Sign in as Ion (the invitee) (phone + password)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{inviteePhone}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('challengeId', pm.response.json().challenge_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read the emailed code (Mailpit)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{mailpit}}/api/v1/message/latest",
+            "description": "Docker sends every email to Mailpit. Takes the 6-digit code from the newest one."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const m = pm.response.json().Subject.match(/(\\d{6})/);",
+                  "pm.test('code found', () => pm.expect(m).to.not.be.null);",
+                  "pm.collectionVariables.set('code', m[1]);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify the code (opens the session)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login/verify",
+            "description": "Sets the session_id cookie; Postman sends it on every later request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"challenge_id\": \"{{challengeId}}\",\n  \"code\": \"{{code}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invites waiting for me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/caregivers/invites"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('invite listed', () => pm.expect(pm.response.json().map(i => i.link_id)).to.include(pm.collectionVariables.get('linkId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Accept the invite",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/caregivers/links/{{linkId}}/accept"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Patients I care for",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/caregivers/patients"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const link = pm.response.json().find(p => p.link_id === pm.collectionVariables.get('linkId'));",
+                  "pm.collectionVariables.set('recipientId', link.patient_user_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Open Maria's vault (stored in the session)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/caregivers/vault/switch",
+            "description": "The only request that names the patient, once, in the body. Every later data request reads the vault from the session; permissions are still checked each time.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patient_id\": \"{{recipientId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Maria's prescriptions (as caregiver)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/prescriptions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('URL carries no user or patient id', () => {",
+                  "  const url = pm.request.url.toString();",
+                  "  pm.expect(url).to.not.include('patient_id');",
+                  "  pm.expect(url).to.not.include('/patients/');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Maria's certificates (not shared: 403)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/certificates"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('URL carries no user or patient id', () => {",
+                  "  const url = pm.request.url.toString();",
+                  "  pm.expect(url).to.not.include('patient_id');",
+                  "  pm.expect(url).to.not.include('/patients/');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Which vault is open",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/caregivers/vault"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Back to my own vault",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/caregivers/vault/switch",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patient_id\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign out (Ion)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/auth/logout"
+          },
+          "event": []
+        }
+      ]
+    },
+    {
+      "name": "9 · Disconnect and sign out (Maria)",
+      "item": [
+        {
+          "name": "Sign in as Maria (phone + password)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{patientPhone}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('challengeId', pm.response.json().challenge_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read the emailed code (Mailpit)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{mailpit}}/api/v1/message/latest",
+            "description": "Docker sends every email to Mailpit. Takes the 6-digit code from the newest one."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const m = pm.response.json().Subject.match(/(\\d{6})/);",
+                  "pm.test('code found', () => pm.expect(m).to.not.be.null);",
+                  "pm.collectionVariables.set('code', m[1]);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify the code (opens the session)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login/verify",
+            "description": "Sets the session_id cookie; Postman sends it on every later request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"challenge_id\": \"{{challengeId}}\",\n  \"code\": \"{{code}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Disconnect a hospital",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/institution-connections/{{connectionId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('connectionId')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign out",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/auth/logout"
+          },
+          "event": []
+        },
+        {
+          "name": "Signed out: no access",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "origin",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000/api/v1"
+    },
+    {
+      "key": "mailpit",
+      "value": "http://localhost:8025"
+    },
+    {
+      "key": "password",
+      "value": "Parola123!"
+    },
+    {
+      "key": "patientPhone",
+      "value": "+37369000001"
+    },
+    {
+      "key": "inviteePhone",
+      "value": "+37369000002"
+    }
+  ]
+}
