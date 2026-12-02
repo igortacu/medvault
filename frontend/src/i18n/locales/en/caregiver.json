@@ -48,7 +48,7 @@
   },
   "detail": {
     "title": "Caregiver",
-    "subtitle": "The person you've given access to your medical records.",
+    "subtitle": "The people you've given access to your medical records.",
     "emptyTitle": "No caregiver yet",
     "emptyDescription": "You haven't given anyone caregiver access to your records.",
     "permissions": "Permissions",
