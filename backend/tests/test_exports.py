@@ -96,7 +96,9 @@ class FakeDB:
 
 
 def ctx(db, actor=PATIENT):
-    return SimpleNamespace(user_id=str(actor), db=db)
+    # A caregiver acts in the patient's vault after switching to it (session).
+    acting = str(PATIENT) if actor != PATIENT else None
+    return SimpleNamespace(user_id=str(actor), db=db, acting_patient_id=acting)
 
 
 class GatherTests(unittest.IsolatedAsyncioTestCase):
@@ -270,7 +272,7 @@ class RouterTests(unittest.IsolatedAsyncioTestCase):
         db = FakeDB(caregiver_can=False)
         body = router.ExportRequest(categories=["certificates"])
         with self.assertRaises(HTTPException) as denied:
-            await router.request_export(PATIENT, body, BackgroundTasks(), ctx(db, CAREGIVER))
+            await router.request_export(body, BackgroundTasks(), ctx(db, CAREGIVER))
         self.assertEqual(denied.exception.status_code, 403)
         self.assertEqual(db.audits[0]["outcome"], "denied")
         self.assertEqual(db.added, [])
@@ -279,7 +281,7 @@ class RouterTests(unittest.IsolatedAsyncioTestCase):
         db = FakeDB()
         background = BackgroundTasks()
         body = router.ExportRequest(categories=["certificates", "certificates"], format="json", language="ru")
-        response = await router.request_export(PATIENT, body, background, ctx(db))
+        response = await router.request_export(body, background, ctx(db))
 
         self.assertEqual(response.status, "requested")
         self.assertEqual(db.added[0].categories, ["certificates"])
@@ -296,7 +298,7 @@ class RouterTests(unittest.IsolatedAsyncioTestCase):
     async def test_single_record_must_name_one_category(self):
         body = router.ExportRequest(categories=["certificates", "analyses"], scope_ref=INST_REF)
         with self.assertRaises(HTTPException) as error:
-            await router.request_export(PATIENT, body, BackgroundTasks(), ctx(FakeDB()))
+            await router.request_export(body, BackgroundTasks(), ctx(FakeDB()))
         self.assertEqual(error.exception.status_code, 422)
 
     def test_ready_export_past_its_window_reads_as_expired(self):

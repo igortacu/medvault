@@ -68,7 +68,7 @@ class SourceFilterTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_date_added_comes_from_created_at(self):
         db = FakeDB(rows=[make_doc()])
-        items = (await diagnostics.list_diagnostics(patient_id=None, source=None, ctx=ctx(db))).items
+        items = (await diagnostics.list_diagnostics(source=None, ctx=ctx(db))).items
         selfup = next(i for i in items if i.id == DOC_ID)
         self.assertEqual(
             selfup.date_added,
@@ -79,7 +79,7 @@ class SourceFilterTests(unittest.IsolatedAsyncioTestCase):
     async def test_filter_self_uploaded_excludes_institutional(self):
         db = FakeDB(rows=[make_doc()])
         items = (await diagnostics.list_diagnostics(
-            patient_id=None, source="Self-uploaded", ctx=ctx(db)
+            source="Self-uploaded", ctx=ctx(db)
         )).items
         self.assertTrue(items)
         self.assertTrue(all(i.source == "Self-uploaded" for i in items))
@@ -88,7 +88,7 @@ class SourceFilterTests(unittest.IsolatedAsyncioTestCase):
     async def test_filter_by_institution_returns_only_that_source(self):
         db = FakeDB(rows=[make_doc()])
         items = (await diagnostics.list_diagnostics(
-            patient_id=None, source=INSTITUTION_SOURCE, ctx=ctx(db)
+            source=INSTITUTION_SOURCE, ctx=ctx(db)
         )).items
         self.assertTrue(items)
         self.assertTrue(all(i.source == INSTITUTION_SOURCE for i in items))
@@ -98,7 +98,7 @@ class SourceFilterTests(unittest.IsolatedAsyncioTestCase):
     async def test_unknown_source_returns_empty_list(self):
         db = FakeDB(rows=[make_doc()])
         items = (await diagnostics.list_diagnostics(
-            patient_id=None, source="Nonexistent Clinic", ctx=ctx(db)
+            source="Nonexistent Clinic", ctx=ctx(db)
         )).items
         self.assertEqual(items, [])
 

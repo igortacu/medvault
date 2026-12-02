@@ -34,6 +34,9 @@ class FakeResult:
     def scalars(self):
         return FakeScalars(self._rows)
 
+    def first(self):
+        return self._rows[0] if self._rows else None
+
 
 class FakeDB:
     def __init__(
@@ -64,6 +67,8 @@ class FakeDB:
         return self.get_result
 
     async def execute(self, statement, params=None):
+        if "patient_basics" in str(statement):
+            return FakeResult(list(getattr(self, "basics", [])))
         if params is not None:  # write_audit_log
             self.audit_calls.append(params)
             return None
@@ -189,10 +194,13 @@ class ListTests(unittest.IsolatedAsyncioTestCase):
             responded_at=None,
         )
         db = FakeDB(results=[FakeResult([link]), FakeResult([])])
+        db.basics = [("Maria", "Rusu", None)]
         items = await caregivers.list_cared_patients(_ctx(db))
         self.assertEqual(len(items), 1)
         self.assertEqual(items[0].patient_user_id, PATIENT)
         self.assertEqual(items[0].status, "active")
+        # The name comes with the list: no per-patient request needed.
+        self.assertEqual((items[0].first_name, items[0].last_name), ("Maria", "Rusu"))
 
 
 class FakeRedis:

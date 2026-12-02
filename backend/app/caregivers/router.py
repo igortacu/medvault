@@ -88,6 +88,10 @@ class CaredPatientItem(BaseModel):
     status: str
     since: datetime.datetime | None = None
     permissions: list[PermissionItem] = []
+    # Only when the patient lets this caregiver view patient_info (patient_basics).
+    first_name: str | None = None
+    last_name: str | None = None
+    date_of_birth: datetime.date | None = None
 
 
 class InviteResponse(BaseModel):
@@ -322,16 +326,30 @@ async def list_cared_patients(
 
     perms = await _permissions_by_link(ctx, [link.id for link in links])
 
-    items = [
-        CaredPatientItem(
-            link_id=link.id,
-            patient_user_id=link.patient_user_id,
-            status=str(getattr(link.status, "value", link.status)),
-            since=link.responded_at,
-            permissions=_permission_items(perms.get(link.id, [])),
+    items = []
+    for link in links:
+        # Names in the list itself, so the client never needs a request per patient id.
+        basics = (
+            await ctx.db.execute(
+                text(
+                    "SELECT first_name, last_name, date_of_birth "
+                    "FROM medvault.patient_basics(CAST(:p AS uuid))"
+                ),
+                {"p": str(link.patient_user_id)},
+            )
+        ).first()
+        items.append(
+            CaredPatientItem(
+                link_id=link.id,
+                patient_user_id=link.patient_user_id,
+                status=str(getattr(link.status, "value", link.status)),
+                since=link.responded_at,
+                permissions=_permission_items(perms.get(link.id, [])),
+                first_name=basics[0] if basics else None,
+                last_name=basics[1] if basics else None,
+                date_of_birth=basics[2] if basics else None,
+            )
         )
-        for link in links
-    ]
 
     await _audit(ctx, action="list_cared_patients", outcome="success")
     await ctx.db.commit()
