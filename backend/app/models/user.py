@@ -7,7 +7,9 @@ from sqlalchemy import (
     CheckConstraint,
     Date,
     ForeignKey,
+    LargeBinary,
     Numeric,
+    SmallInteger,
     String,
     Text,
     UniqueConstraint,
@@ -32,6 +34,10 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(254), nullable=False)
     date_of_birth: Mapped[datetime.date] = mapped_column(Date, nullable=False)
     password_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    # The IDNP, encrypted, plus a keyed hash that keeps it unique (0014, app/auth/idnp.py).
+    idnp_ciphertext: Mapped[bytes | None] = mapped_column(LargeBinary)
+    idnp_key_version: Mapped[int | None] = mapped_column(SmallInteger)
+    idnp_hash: Mapped[bytes | None] = mapped_column(LargeBinary)
     status: Mapped[str] = mapped_column(
         user_status, nullable=False, server_default=text("'pending_verification'")
     )
@@ -55,6 +61,7 @@ class User(Base):
     __table_args__ = (
         UniqueConstraint("phone_e164", name="users_phone_unique"),
         UniqueConstraint("email", name="users_email_unique"),
+        UniqueConstraint("idnp_hash", name="users_idnp_hash_unique"),
         CheckConstraint(r"phone_e164 ~ '^\+373[0-9]{8}$'", name="users_phone_format"),
         CheckConstraint(
             r"email ~ '^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$'", name="users_email_format"

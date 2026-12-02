@@ -214,14 +214,12 @@ interface DatasetState {
    * with RateLimited (HTTP 429) so the page can show the cooldown. */
   addInstitutionConnection: (
     institutionId: string,
-    idnp: string,
     consentTextVersion?: string
   ) => Promise<string | null>;
   /** One consent for every public institution not yet connected. Resolves to
    * the first authorize URL (null when nothing needed authorizing), or to
    * null overall if the request failed. Rejects with RateLimited on 429. */
   connectPublicInstitutions: (
-    idnp: string,
     institutionIds: string[],
     consentTextVersion?: string
   ) => Promise<{ authorizeUrl: string | null } | null>;
@@ -253,13 +251,22 @@ export const useDatasetStore = create<DatasetState>((set, get) => {
     });
 
     try {
-      const [records, recipientProfile] = await Promise.all([
+      // The backend reads the open vault from the session, so switch it first.
+      await datasetApi.switchVault(recipient?.patientId ?? null);
+      const [records, recipientProfile, ownProfile] = await Promise.all([
         fetchAllTabs(patientId, recipient),
         fetchRecipientProfile(recipient),
+        // Back in the own vault: the own profile can be read again.
+        recipient ? null : datasetApi.getPatientProfile(currentUser.id),
       ]);
       // A newer switch started while this one was loading.
       if (get().patientId !== patientId) return;
-      set({ ...records, recipientProfile, isLoading: false });
+      set((state) => ({
+        ...records,
+        recipientProfile,
+        patientProfile: ownProfile ?? state.patientProfile,
+        isLoading: false,
+      }));
     } catch (error) {
       if (get().patientId !== patientId) return;
       set({
@@ -298,18 +305,22 @@ export const useDatasetStore = create<DatasetState>((set, get) => {
         const recipient = await resolveStoredRecipient(user.id);
         const patientId = recipient?.patientId ?? user.id;
 
+        // The session decides whose vault the data routes read. Read the own
+        // profile in the own vault, then open the restored recipient's, if any.
+        await datasetApi.switchVault(null);
+        const patientProfile = await datasetApi.getPatientProfile(user.id);
+        if (recipient) await datasetApi.switchVault(recipient.patientId);
+
         const [
           records,
           recipientProfile,
           institutions,
           institutionConnections,
-          patientProfile,
         ] = await Promise.all([
           fetchAllTabs(patientId, recipient),
           fetchRecipientProfile(recipient),
           datasetApi.getInstitutions(),
           datasetApi.getConnections(),
-          datasetApi.getPatientProfile(user.id),
         ]);
 
         set({
@@ -405,14 +416,12 @@ export const useDatasetStore = create<DatasetState>((set, get) => {
     // the page shows its own progress, so these don't touch isLoading.
     addInstitutionConnection: async (
       institutionId,
-      idnp,
       consentTextVersion = CONSENT_TEXT_VERSION
     ) => {
       set({ error: null });
       try {
         const { authorize_url } = await datasetApi.connectInstitution(
           institutionId,
-          idnp,
           consentTextVersion
         );
         return authorize_url;
@@ -429,14 +438,12 @@ export const useDatasetStore = create<DatasetState>((set, get) => {
     },
 
     connectPublicInstitutions: async (
-      idnp,
       institutionIds,
       consentTextVersion = CONSENT_TEXT_VERSION
     ) => {
       set({ error: null });
       try {
         const { authorize_url } = await datasetApi.connectPublicInstitutions(
-          idnp,
           institutionIds,
           consentTextVersion
         );

@@ -38,7 +38,7 @@ password `Parola123!`.
 **Sign-in codes** are emailed to the account's address. In Docker every email lands in
 Mailpit, http://localhost:8025 (demo accounts use `first.last@example.com`). Running the
 backend without Docker, `EMAIL_PROVIDER=mock` keeps them in Redis instead, readable at
-http://localhost:8000/dev/email/maria.rusu@example.com (put in the address you used).
+http://localhost:8000/api/v1/dev/email/maria.rusu@example.com (put in the address you used).
 
 Useful commands:
 

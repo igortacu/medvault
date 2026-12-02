@@ -19,13 +19,16 @@ from sqlalchemy.orm import joinedload
 
 from app.aggregation.mapping import ALL_RESOURCE_TYPES
 from app.audit.logger import write_audit_log
+from app.auth import idnp as idnp_store
 from app.auth.dependencies import RequestContext, get_request_context
+from app.crypto.metadata import MetadataCryptoError
 from app.database import redis_client
 from app.models.institution import Institution, InstitutionConnection
+from app.models.user import User
 from app.security import rate_limit
 
 router = APIRouter(tags=["institutions"])
-# Both connect routes share one budget: each sends the IDNP to institutions.
+# Both connect routes share one budget: each sends the patient's identity to institutions.
 limit_connect = rate_limit.limited(rate_limit.INSTITUTION_CONNECT)
 CALLBACK_URL = os.getenv(
     "INSTITUTION_CALLBACK_URL",
@@ -72,7 +75,11 @@ class ConnectionResponse(BaseModel):
 
 
 class ConnectRequest(BaseModel):
-    idnp: str = Field(pattern=r"^[0-9]{13}$")
+    # No IDNP here: the backend identifies the patient with the account's own IDNP,
+    # name and birth date, so nobody can connect with someone else's. An `idnp` sent
+    # anyway is rejected rather than silently ignored.
+    model_config = ConfigDict(extra="forbid")
+
     consent_text_version: str = Field(min_length=1, max_length=50)
 
 
@@ -97,6 +104,15 @@ class ConnectPublicResponse(BaseModel):
     # reached; the attempts then say what happened to each one.
     authorize_url: str | None
     connections: list[ConnectionAttempt]
+
+
+class PatientIdentity(BaseModel):
+    """Who the patient is to an institution. Lives only for the request."""
+
+    idnp: str
+    given_name: str
+    family_name: str
+    birth_date: str
 
 
 class PushedAuthorization(BaseModel):
@@ -252,6 +268,28 @@ async def _live_connection(
     return connection
 
 
+async def _patient_identity(ctx: RequestContext) -> PatientIdentity:
+    user = await ctx.db.scalar(select(User).where(User.id == UUID(ctx.user_id)))
+    if user is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid session")
+    if user.idnp_ciphertext is None or user.idnp_key_version is None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "This account has no IDNP on file"
+        )
+    try:
+        idnp = idnp_store.decrypt(user.idnp_ciphertext, user.idnp_key_version)
+    except MetadataCryptoError:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "Stored IDNP cannot be decrypted"
+        )
+    return PatientIdentity(
+        idnp=idnp,
+        given_name=user.first_name,
+        family_name=user.last_name,
+        birth_date=user.date_of_birth.isoformat(),
+    )
+
+
 def _scopes_for(institution: Institution) -> list[str] | None:
     scopes = [
         scope for scope in REQUESTED_SCOPES if scope in institution.supported_scopes
@@ -282,10 +320,10 @@ async def _push_authorization(
     client: httpx.AsyncClient,
     institution: Institution,
     scopes: list[str],
-    idnp: str,
+    identity: PatientIdentity,
 ) -> PushedAuthorization:
-    """Send the IDNP server-to-server in a PAR; only the opaque request_uri
-    reaches the browser."""
+    """Send the patient's identity server-to-server in a PAR; only the opaque
+    request_uri reaches the browser."""
     state = secrets.token_urlsafe(32)
     verifier, challenge = _pkce()
     pushed = await _post_oauth(
@@ -299,7 +337,7 @@ async def _push_authorization(
             "state": state,
             "code_challenge": challenge,
             "code_challenge_method": "S256",
-            "idnp": idnp,
+            **identity.model_dump(),
         },
     )
     request_uri = pushed.get("request_uri")
@@ -367,6 +405,7 @@ async def connect_public_institutions(
     """One consent covers every chosen public institution: start an OAuth
     authorization against each one not already connected, and chain them so
     the callback hands the browser on to the next institution."""
+    identity = await _patient_identity(ctx)
     institutions = (
         await ctx.db.scalars(
             select(Institution)
@@ -396,7 +435,7 @@ async def connect_public_institutions(
 
     results = await asyncio.gather(
         *(
-            _push_authorization(client, institution, scopes, body.idnp)
+            _push_authorization(client, institution, scopes, identity)
             for institution, _, scopes in pending
         ),
         return_exceptions=True,
@@ -450,6 +489,7 @@ async def connect_institution(
     )
     if institution is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Institution not found")
+    identity = await _patient_identity(ctx)
 
     if await _live_connection(ctx, institution_id) is not None:
         raise HTTPException(
@@ -465,7 +505,7 @@ async def connect_institution(
     connection = _new_connection(ctx, institution, scopes, body.consent_text_version)
     await ctx.db.flush()
 
-    pushed = await _push_authorization(client, institution, scopes, body.idnp)
+    pushed = await _push_authorization(client, institution, scopes, identity)
     await _save_oauth_state(ctx, connection, pushed)
     await _audit_connection(ctx, connection, "connection.requested", "success")
     return ConnectResponse(

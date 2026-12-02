@@ -185,5 +185,71 @@
     "securityContext": {
       "reference": "DocumentReference/doc-0004"
     }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0018",
+    "meta": {
+      "source": "urn:medvault:institution:medpark"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "DiagnosticReport/dr-0008"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0019",
+    "meta": {
+      "source": "urn:medvault:institution:medpark"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "MedicationRequest/mr-0007"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0020",
+    "meta": {
+      "source": "urn:medvault:institution:medpark"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "DocumentReference/doc-0005"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0021",
+    "meta": {
+      "source": "urn:medvault:institution:medpark"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "DiagnosticReport/dr-0009"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0022",
+    "meta": {
+      "source": "urn:medvault:institution:medpark"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "MedicationRequest/mr-0008"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0023",
+    "meta": {
+      "source": "urn:medvault:institution:medpark"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "DocumentReference/doc-0006"
+    }
   }
 ]

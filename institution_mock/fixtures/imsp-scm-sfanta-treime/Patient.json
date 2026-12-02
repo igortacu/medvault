@@ -8,7 +8,7 @@
     "identifier": [
       {
         "system": "urn:medvault:idnp",
-        "value": "2001234567890"
+        "value": "2001234567891"
       },
       {
         "system": "urn:medvault:institution:imsp-scm-sfanta-treime:mrn",
@@ -68,7 +68,7 @@
     "identifier": [
       {
         "system": "urn:medvault:idnp",
-        "value": "0398272871885"
+        "value": "0398272871881"
       },
       {
         "system": "urn:medvault:institution:imsp-scm-sfanta-treime:mrn",
@@ -85,6 +85,36 @@
     ],
     "gender": "male",
     "birthDate": "1981-12-09",
+    "managingOrganization": {
+      "display": "Spitalul Clinic Municipal „Sfânta Treime” — Demo"
+    }
+  },
+  {
+    "resourceType": "Patient",
+    "id": "pat-13616",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-scm-sfanta-treime"
+    },
+    "identifier": [
+      {
+        "system": "urn:medvault:idnp",
+        "value": "2065062800135"
+      },
+      {
+        "system": "urn:medvault:institution:imsp-scm-sfanta-treime:mrn",
+        "value": "194619"
+      }
+    ],
+    "name": [
+      {
+        "family": "Ciobanu",
+        "given": [
+          "Elena"
+        ]
+      }
+    ],
+    "gender": "female",
+    "birthDate": "1965-06-28",
     "managingOrganization": {
       "display": "Spitalul Clinic Municipal „Sfânta Treime” — Demo"
     }

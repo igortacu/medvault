@@ -80,28 +80,16 @@ const mockCaregiverService: CaregiverService = {
       .map(toCareRecipient);
   },
 
-  async findUserByPhone(phone) {
-    await delay();
-    const user = data.appDb.users.find((u) => u.phone === phone);
-    if (!user) return null;
-    const profile = data.appDb.patient_profiles.find(
-      (p) => p.user_id === user.id
-    );
-    if (!profile) return null;
-    return {
-      userId: user.id,
-      firstName: profile.first_name,
-      lastName: profile.last_name,
-      birthDate: profile.birth_date,
-    };
-  },
-
   async inviteCaregiver(request) {
     await delay();
+    // Mock mode is signed in as the first user; the invitee is matched by phone.
+    const invitee = data.appDb.users.find(
+      (u) => u.phone.replace(/\s+/g, '') === request.phone.replace(/\s+/g, '')
+    );
     const link: CaregiverLink = {
       id: `link-${Date.now()}`,
-      patient_id: request.patientId,
-      caregiver_user_id: request.caregiverUserId,
+      patient_id: data.appDb.users[0].id,
+      caregiver_user_id: invitee?.id ?? '',
       status: 'pending',
       created_at: new Date().toISOString(),
     };

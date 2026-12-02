@@ -1,5 +1,4 @@
 {
-  "idnpNotStored": "IDNP-ul dvs. nu este stocat. Îl introduceți doar când conectați o instituție.",
   "dateOfBirth": "Data nașterii",
   "weight": "Greutate",
   "height": "Înălțime",
@@ -29,5 +28,8 @@
     "required": "Introduceți greutatea sau înălțimea.",
     "weightInvalid": "Introduceți o greutate peste 0 și sub {{max}} kg, cu cel mult 2 zecimale.",
     "heightInvalid": "Introduceți o înălțime peste 0 și sub {{max}} cm, cu cel mult o zecimală."
-  }
+  },
+  "idnp": "IDNP",
+  "idnpHint": "Introdus la înregistrare, nu poate fi schimbat. Afișat parțial pentru confidențialitate.",
+  "idnpMissing": "Acest cont nu are IDNP."
 }

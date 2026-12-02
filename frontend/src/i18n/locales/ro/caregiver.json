@@ -71,15 +71,14 @@
     "description": "Introduceți datele persoanei și alegeți la ce documente va avea acces. Persoana trebuie să accepte cererea înainte de a primi acces.",
     "firstName": "Prenume",
     "lastName": "Nume",
-    "dateOfBirth": "Data nașterii",
     "phone": "Număr de telefon",
     "access": "La ce va avea acces",
     "fillAll": "Vă rugăm să completați toate câmpurile.",
-    "noAccount": "Nu există niciun cont cu acest număr de telefon.",
-    "mismatch": "Datele introduse nu corespund contului cu acest număr de telefon.",
     "sent": "Cererea a fost trimisă",
     "sentDescription": "{{name}} va fi rugat(ă) să devină îngrijitorul dvs.",
     "failed": "Cererea nu a putut fi trimisă",
-    "submit": "Trimite cererea"
+    "submit": "Trimite cererea",
+    "conflict": "Această persoană are deja o invitație sau acces.",
+    "phoneHint": "Folosiți numărul de telefon cu care s-a înregistrat; persoana acceptă cererea din propriul cont."
   }
 }

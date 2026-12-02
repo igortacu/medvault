@@ -55,7 +55,7 @@
           "url": "Binary/bin-0003",
           "title": "Consultația medicului specialist — medicină internă",
           "size": 2861,
-          "hash": "aZ+16Kw9Bahn34Yggf0bTejqidY="
+          "hash": "vF72O9sTW0I77lMHJEyldifu3GA="
         }
       }
     ]
@@ -116,7 +116,7 @@
           "url": "Binary/bin-0006",
           "title": "Consultația medicului specialist — medicină internă",
           "size": 2863,
-          "hash": "V8FVASCjZEvqNZXe6ORprKrfNAw="
+          "hash": "9L0awtFKVV083v1mjZ5409sZv2w="
         }
       }
     ]
@@ -343,7 +343,7 @@
           "url": "Binary/bin-0016",
           "title": "Consultația medicului specialist — neurologie",
           "size": 2699,
-          "hash": "hSUpQ7b3Bq5xKtdU4ld9WSDi5+A="
+          "hash": "Y9Vemcgf9epXUimsZ1tSlnzUn/4="
         }
       }
     ]
@@ -392,7 +392,68 @@
           "url": "Binary/bin-0019",
           "title": "Certificat de concediu medical",
           "size": 3428,
-          "hash": "wkvP6JC0hCjAdSAcgkBdkUJZCDI="
+          "hash": "DsP6x1AcJOv7TQgWowxEUt92zDM="
+        }
+      }
+    ]
+  },
+  {
+    "resourceType": "DocumentReference",
+    "id": "doc-0008",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-scm-sfanta-treime"
+    },
+    "status": "current",
+    "docStatus": "final",
+    "type": {
+      "coding": [
+        {
+          "system": "urn:medvault:document-type",
+          "code": "consultation_report"
+        },
+        {
+          "system": "http://loinc.org",
+          "code": "11488-4",
+          "display": "Consult note"
+        }
+      ],
+      "text": "Consultația medicului specialist — medicină internă"
+    },
+    "date": "2026-07-16T11:50:00Z",
+    "author": [
+      {
+        "display": "Dr. Eftimie Railean"
+      }
+    ],
+    "custodian": {
+      "display": "Spitalul Clinic Municipal „Sfânta Treime” — Demo"
+    },
+    "description": "Consultație: Diabet zaharat tip 2 fără complicații",
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Medicină internă"
+      }
+    ],
+    "context": {
+      "encounter": [
+        {
+          "reference": "Encounter/enc-0006"
+        }
+      ]
+    },
+    "subject": {
+      "reference": "Patient/pat-13616"
+    },
+    "content": [
+      {
+        "attachment": {
+          "contentType": "application/pdf",
+          "language": "ro",
+          "url": "Binary/bin-0022",
+          "title": "Consultația medicului specialist — medicină internă",
+          "size": 2859,
+          "hash": "trGiWun/0uMVoeJQG7dnoO1gcMU="
         }
       }
     ]

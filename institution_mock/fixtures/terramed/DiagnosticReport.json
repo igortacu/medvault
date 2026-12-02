@@ -68,7 +68,7 @@
         "url": "Binary/bin-0002",
         "title": "Examenul sumar al urinei",
         "size": 3606,
-        "hash": "0/eDJG7QMPzxdpuNNowa2dYLxNE="
+        "hash": "W3tBDnFazIaXy1e93M4NiUBjZjQ="
       }
     ]
   },
@@ -206,7 +206,80 @@
         "url": "Binary/bin-0008",
         "title": "Hemoleucogramă completă",
         "size": 3445,
-        "hash": "ONq96dOIAgAYyeMY/JrCj6OMbKQ="
+        "hash": "7QQfEO8OSnFyRlxhpH8AnJbEHxQ="
+      }
+    ]
+  },
+  {
+    "resourceType": "DiagnosticReport",
+    "id": "dr-0004",
+    "meta": {
+      "source": "urn:medvault:institution:terramed"
+    },
+    "status": "final",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "urn:medvault:document-type",
+            "code": "blood_test"
+          },
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+            "code": "LAB"
+          }
+        ]
+      }
+    ],
+    "code": {
+      "text": "Hemoleucogramă completă"
+    },
+    "effectiveDateTime": "2026-01-23T08:40:00Z",
+    "issued": "2026-01-23T14:00:00Z",
+    "performer": [
+      {
+        "display": "Dr. Silvian Bejenaru"
+      }
+    ],
+    "result": [
+      {
+        "reference": "Observation/obs-0035",
+        "display": "Hemoglobină"
+      },
+      {
+        "reference": "Observation/obs-0036",
+        "display": "Leucocite"
+      },
+      {
+        "reference": "Observation/obs-0037",
+        "display": "Eritrocite"
+      },
+      {
+        "reference": "Observation/obs-0038",
+        "display": "Trombocite"
+      }
+    ],
+    "conclusion": "Valori în afara intervalului de referință: Hemoglobină (H), Trombocite (L). Se recomandă consultația medicului curant.",
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Medicină de laborator"
+      }
+    ],
+    "encounter": {
+      "reference": "Encounter/enc-0010"
+    },
+    "subject": {
+      "reference": "Patient/pat-56703"
+    },
+    "presentedForm": [
+      {
+        "contentType": "application/pdf",
+        "language": "ro",
+        "url": "Binary/bin-0019",
+        "title": "Hemoleucogramă completă",
+        "size": 3710,
+        "hash": "ogs1CbwJ3FrJne2l/6m3wzOQAEc="
       }
     ]
   }

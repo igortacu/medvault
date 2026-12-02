@@ -230,6 +230,18 @@ async def fetch_institutional(
                 if mapping.scope_for(t) in granted
             ]
             if not types:
+                if is_owner:
+                    # Consented before this category's scopes existed: only a new
+                    # consent fixes it, and an active connection cannot be connected
+                    # again. Expire it so the patient is offered "Reconnect". (The
+                    # rows are read-only results; the caller commits.)
+                    await ctx.db.execute(
+                        text(
+                            "UPDATE medvault.institution_connections SET status = 'expired' "
+                            "WHERE id = CAST(:expire_id AS uuid) AND status = 'active'"
+                        ),
+                        {"expire_id": str(row.id)},
+                    )
                 plans.append((row, institution, None, [], "needs_reconnect"))
                 continue
             try:

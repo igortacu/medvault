@@ -162,7 +162,7 @@ class RouteWiringTests(unittest.TestCase):
             self.assertIn(institutions_router.limit_connect, self.dependencies_of(path))
 
     def test_upload_is_limited(self):
-        self.assertIn(documents_router.limit_upload, self.dependencies_of("/documents/upload"))
+        self.assertIn(documents_router.limit_upload, self.dependencies_of("/api/v1/documents/upload"))
 
     def test_dependency_keys_on_the_signed_in_account(self):
         redis = FakeRedis()

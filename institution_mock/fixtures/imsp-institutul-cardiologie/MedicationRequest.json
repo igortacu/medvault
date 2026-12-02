@@ -59,7 +59,7 @@
           "url": "Binary/bin-0002",
           "title": "Rețetă",
           "size": 2822,
-          "hash": "KIeQmM7GcLYneQCUanJk7KtsDWk="
+          "hash": "8xFMsGRQTK2qKSbshNYDNN9FB7E="
         }
       }
     ],
@@ -142,7 +142,7 @@
           "url": "Binary/bin-0003",
           "title": "Rețetă",
           "size": 2818,
-          "hash": "TY/e7+F/bcjo6LDGt/hP0dndA34="
+          "hash": "Eas9FaoLc/LnIrPCg3dDc0mieaU="
         }
       }
     ],
@@ -225,7 +225,7 @@
           "url": "Binary/bin-0007",
           "title": "Rețetă",
           "size": 2653,
-          "hash": "1ETOLToqWO2NGHB7RDGCU74o0T0="
+          "hash": "fGN2CsBQW6JyksFMnw1wd+jwUFw="
         }
       }
     ],
@@ -308,7 +308,7 @@
           "url": "Binary/bin-0011",
           "title": "Rețetă",
           "size": 2786,
-          "hash": "wReQ/YydPZrXE0G0t5cRHNXDxg8="
+          "hash": "xf7CYL0JH3b//vt5rWZLbdeuG2g="
         }
       }
     ],
@@ -391,7 +391,7 @@
           "url": "Binary/bin-0013",
           "title": "Rețetă",
           "size": 2839,
-          "hash": "/nc9xEBFeG8qd6yfwRv/6NgykXM="
+          "hash": "acGptf2h/CnCnmw2pwBFT/+wSiA="
         }
       }
     ],
@@ -474,7 +474,7 @@
           "url": "Binary/bin-0014",
           "title": "Rețetă",
           "size": 2835,
-          "hash": "mQYkFBwvzG6WPi/9hm6+NDKSPto="
+          "hash": "gPXPCVgVGabrf7yvl+5JtMu6aT4="
         }
       }
     ],
@@ -557,7 +557,7 @@
           "url": "Binary/bin-0018",
           "title": "Rețetă",
           "size": 2837,
-          "hash": "5NgTPzo7oh8IyrNs112u6YOlUYk="
+          "hash": "cc8lmN7ceh54rIA8RKg0x6Rod9o="
         }
       }
     ],
@@ -640,7 +640,7 @@
           "url": "Binary/bin-0022",
           "title": "Rețetă",
           "size": 2805,
-          "hash": "1lD/sXto2Vki6C4NdpiN8/RHXwE="
+          "hash": "ZNjp3gCI75LMStxhqcQTn1VDjuk="
         }
       }
     ],
@@ -723,7 +723,7 @@
           "url": "Binary/bin-0026",
           "title": "Rețetă",
           "size": 2827,
-          "hash": "/coS9Z/nSFfXroim06rKiJjlkRc="
+          "hash": "hu4+q2MtICLh+gW4tNf6YnLZJjk="
         }
       }
     ],
@@ -806,7 +806,7 @@
           "url": "Binary/bin-0029",
           "title": "Rețetă",
           "size": 2827,
-          "hash": "uBKORmDLghZXSJIdmNPqPVEo1Go="
+          "hash": "ZUvFO+iKuZ+UiKvDxChyQYKq2Tk="
         }
       }
     ],
@@ -827,6 +827,587 @@
     },
     "subject": {
       "reference": "Patient/pat-85001"
+    }
+  },
+  {
+    "resourceType": "MedicationRequest",
+    "id": "mr-0011",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "status": "completed",
+    "intent": "order",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "urn:medvault:document-type",
+            "code": "prescription"
+          }
+        ]
+      }
+    ],
+    "medicationCodeableConcept": {
+      "text": "Enalaprilum comprimate 10 mg (Enap)",
+      "coding": [
+        {
+          "system": "http://www.whocc.no/atc",
+          "code": "C09AA02",
+          "display": "Enalaprilum"
+        }
+      ]
+    },
+    "authoredOn": "2025-10-30",
+    "requester": {
+      "display": "Dr. Rica Popa"
+    },
+    "dosageInstruction": [
+      {
+        "text": "1 comprimat de 2 ori pe zi"
+      }
+    ],
+    "dispenseRequest": {
+      "validityPeriod": {
+        "start": "2025-10-30",
+        "end": "2025-11-29"
+      }
+    },
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Cardiologie"
+      },
+      {
+        "url": "urn:medvault:prescription-form",
+        "valueString": "Rețetă compensată (CNAM, e-Rețeta)"
+      },
+      {
+        "url": "urn:medvault:original-document",
+        "valueAttachment": {
+          "contentType": "application/pdf",
+          "language": "ro",
+          "url": "Binary/bin-0032",
+          "title": "Rețetă",
+          "size": 2817,
+          "hash": "ddXt5ZdjyzYZGRXwkB8xcc7IKe4="
+        }
+      }
+    ],
+    "reasonCode": [
+      {
+        "text": "Hipertensiune arterială esențială (primară)",
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/icd-10",
+            "code": "I10",
+            "display": "Hipertensiune arterială esențială (primară)"
+          }
+        ]
+      }
+    ],
+    "encounter": {
+      "reference": "Encounter/enc-0009"
+    },
+    "subject": {
+      "reference": "Patient/pat-31094"
+    }
+  },
+  {
+    "resourceType": "MedicationRequest",
+    "id": "mr-0012",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "status": "completed",
+    "intent": "order",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "urn:medvault:document-type",
+            "code": "prescription"
+          }
+        ]
+      }
+    ],
+    "medicationCodeableConcept": {
+      "text": "Apixabanum comprimate 5 mg (Eliquis)",
+      "coding": [
+        {
+          "system": "http://www.whocc.no/atc",
+          "code": "B01AF02",
+          "display": "Apixabanum"
+        }
+      ]
+    },
+    "authoredOn": "2025-12-13",
+    "requester": {
+      "display": "Dr. Rica Popa"
+    },
+    "dosageInstruction": [
+      {
+        "text": "1 comprimat de 2 ori pe zi"
+      }
+    ],
+    "dispenseRequest": {
+      "validityPeriod": {
+        "start": "2025-12-13",
+        "end": "2026-01-12"
+      }
+    },
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Cardiologie"
+      },
+      {
+        "url": "urn:medvault:prescription-form",
+        "valueString": "Rețetă (formular nr. 1)"
+      },
+      {
+        "url": "urn:medvault:original-document",
+        "valueAttachment": {
+          "contentType": "application/pdf",
+          "language": "ro",
+          "url": "Binary/bin-0036",
+          "title": "Rețetă",
+          "size": 2635,
+          "hash": "qUTuuIeTzpaip9D8wO6KAOBIBt4="
+        }
+      }
+    ],
+    "reasonCode": [
+      {
+        "text": "Fibrilație atrială paroxistică",
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/icd-10",
+            "code": "I48.0",
+            "display": "Fibrilație atrială paroxistică"
+          }
+        ]
+      }
+    ],
+    "encounter": {
+      "reference": "Encounter/enc-0010"
+    },
+    "subject": {
+      "reference": "Patient/pat-31094"
+    }
+  },
+  {
+    "resourceType": "MedicationRequest",
+    "id": "mr-0013",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "status": "completed",
+    "intent": "order",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "urn:medvault:document-type",
+            "code": "prescription"
+          }
+        ]
+      }
+    ],
+    "medicationCodeableConcept": {
+      "text": "Bisoprololum comprimate 5 mg (Concor)",
+      "coding": [
+        {
+          "system": "http://www.whocc.no/atc",
+          "code": "C07AB07",
+          "display": "Bisoprololum"
+        }
+      ]
+    },
+    "authoredOn": "2025-12-13",
+    "requester": {
+      "display": "Dr. Rica Popa"
+    },
+    "dosageInstruction": [
+      {
+        "text": "1 comprimat dimineața"
+      }
+    ],
+    "dispenseRequest": {
+      "validityPeriod": {
+        "start": "2025-12-13",
+        "end": "2026-01-12"
+      }
+    },
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Cardiologie"
+      },
+      {
+        "url": "urn:medvault:prescription-form",
+        "valueString": "Rețetă compensată (CNAM, e-Rețeta)"
+      },
+      {
+        "url": "urn:medvault:original-document",
+        "valueAttachment": {
+          "contentType": "application/pdf",
+          "language": "ro",
+          "url": "Binary/bin-0037",
+          "title": "Rețetă",
+          "size": 2801,
+          "hash": "bBhNK7KW3QtH1oCPlxyBa8OIJQw="
+        }
+      }
+    ],
+    "reasonCode": [
+      {
+        "text": "Fibrilație atrială paroxistică",
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/icd-10",
+            "code": "I48.0",
+            "display": "Fibrilație atrială paroxistică"
+          }
+        ]
+      }
+    ],
+    "encounter": {
+      "reference": "Encounter/enc-0010"
+    },
+    "subject": {
+      "reference": "Patient/pat-31094"
+    }
+  },
+  {
+    "resourceType": "MedicationRequest",
+    "id": "mr-0014",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "status": "completed",
+    "intent": "order",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "urn:medvault:document-type",
+            "code": "prescription"
+          }
+        ]
+      }
+    ],
+    "medicationCodeableConcept": {
+      "text": "Enalaprilum comprimate 10 mg (Enap)",
+      "coding": [
+        {
+          "system": "http://www.whocc.no/atc",
+          "code": "C09AA02",
+          "display": "Enalaprilum"
+        }
+      ]
+    },
+    "authoredOn": "2026-01-24",
+    "requester": {
+      "display": "Dr. Rica Popa"
+    },
+    "dosageInstruction": [
+      {
+        "text": "1 comprimat de 2 ori pe zi"
+      }
+    ],
+    "dispenseRequest": {
+      "validityPeriod": {
+        "start": "2026-01-24",
+        "end": "2026-02-23"
+      }
+    },
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Cardiologie"
+      },
+      {
+        "url": "urn:medvault:prescription-form",
+        "valueString": "Rețetă compensată (CNAM, e-Rețeta)"
+      },
+      {
+        "url": "urn:medvault:original-document",
+        "valueAttachment": {
+          "contentType": "application/pdf",
+          "language": "ro",
+          "url": "Binary/bin-0040",
+          "title": "Rețetă",
+          "size": 2817,
+          "hash": "cidJ8O+RPBYxS8z/jr5sZY1hiJs="
+        }
+      }
+    ],
+    "reasonCode": [
+      {
+        "text": "Hipertensiune arterială esențială (primară)",
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/icd-10",
+            "code": "I10",
+            "display": "Hipertensiune arterială esențială (primară)"
+          }
+        ]
+      }
+    ],
+    "encounter": {
+      "reference": "Encounter/enc-0011"
+    },
+    "subject": {
+      "reference": "Patient/pat-31094"
+    }
+  },
+  {
+    "resourceType": "MedicationRequest",
+    "id": "mr-0015",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "status": "completed",
+    "intent": "order",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "urn:medvault:document-type",
+            "code": "prescription"
+          }
+        ]
+      }
+    ],
+    "medicationCodeableConcept": {
+      "text": "Apixabanum comprimate 5 mg (Eliquis)",
+      "coding": [
+        {
+          "system": "http://www.whocc.no/atc",
+          "code": "B01AF02",
+          "display": "Apixabanum"
+        }
+      ]
+    },
+    "authoredOn": "2026-03-16",
+    "requester": {
+      "display": "Dr. Rica Popa"
+    },
+    "dosageInstruction": [
+      {
+        "text": "1 comprimat de 2 ori pe zi"
+      }
+    ],
+    "dispenseRequest": {
+      "validityPeriod": {
+        "start": "2026-03-16",
+        "end": "2026-04-15"
+      }
+    },
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Cardiologie"
+      },
+      {
+        "url": "urn:medvault:prescription-form",
+        "valueString": "Rețetă (formular nr. 1)"
+      },
+      {
+        "url": "urn:medvault:original-document",
+        "valueAttachment": {
+          "contentType": "application/pdf",
+          "language": "ro",
+          "url": "Binary/bin-0043",
+          "title": "Rețetă",
+          "size": 2635,
+          "hash": "pkHeemZ5+wmqigrG8iqBnEvKGgE="
+        }
+      }
+    ],
+    "reasonCode": [
+      {
+        "text": "Fibrilație atrială paroxistică",
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/icd-10",
+            "code": "I48.0",
+            "display": "Fibrilație atrială paroxistică"
+          }
+        ]
+      }
+    ],
+    "encounter": {
+      "reference": "Encounter/enc-0012"
+    },
+    "subject": {
+      "reference": "Patient/pat-31094"
+    }
+  },
+  {
+    "resourceType": "MedicationRequest",
+    "id": "mr-0016",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "status": "active",
+    "intent": "order",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "urn:medvault:document-type",
+            "code": "prescription"
+          }
+        ]
+      }
+    ],
+    "medicationCodeableConcept": {
+      "text": "Bisoprololum comprimate 5 mg (Concor)",
+      "coding": [
+        {
+          "system": "http://www.whocc.no/atc",
+          "code": "C07AB07",
+          "display": "Bisoprololum"
+        }
+      ]
+    },
+    "authoredOn": "2026-03-16",
+    "requester": {
+      "display": "Dr. Rica Popa"
+    },
+    "dosageInstruction": [
+      {
+        "text": "1 comprimat dimineața"
+      }
+    ],
+    "dispenseRequest": {
+      "validityPeriod": {
+        "start": "2026-03-16",
+        "end": "2026-04-15"
+      }
+    },
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Cardiologie"
+      },
+      {
+        "url": "urn:medvault:prescription-form",
+        "valueString": "Rețetă compensată (CNAM, e-Rețeta)"
+      },
+      {
+        "url": "urn:medvault:original-document",
+        "valueAttachment": {
+          "contentType": "application/pdf",
+          "language": "ro",
+          "url": "Binary/bin-0044",
+          "title": "Rețetă",
+          "size": 2801,
+          "hash": "JfBeKb5lAXMA5eoipRbNs5ojzwg="
+        }
+      }
+    ],
+    "reasonCode": [
+      {
+        "text": "Fibrilație atrială paroxistică",
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/icd-10",
+            "code": "I48.0",
+            "display": "Fibrilație atrială paroxistică"
+          }
+        ]
+      }
+    ],
+    "encounter": {
+      "reference": "Encounter/enc-0012"
+    },
+    "subject": {
+      "reference": "Patient/pat-31094"
+    }
+  },
+  {
+    "resourceType": "MedicationRequest",
+    "id": "mr-0017",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "status": "active",
+    "intent": "order",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "urn:medvault:document-type",
+            "code": "prescription"
+          }
+        ]
+      }
+    ],
+    "medicationCodeableConcept": {
+      "text": "Enalaprilum comprimate 10 mg (Enap)",
+      "coding": [
+        {
+          "system": "http://www.whocc.no/atc",
+          "code": "C09AA02",
+          "display": "Enalaprilum"
+        }
+      ]
+    },
+    "authoredOn": "2026-07-20",
+    "requester": {
+      "display": "Dr. Rica Popa"
+    },
+    "dosageInstruction": [
+      {
+        "text": "1 comprimat de 2 ori pe zi"
+      }
+    ],
+    "dispenseRequest": {
+      "validityPeriod": {
+        "start": "2026-07-20",
+        "end": "2026-08-19"
+      }
+    },
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Cardiologie"
+      },
+      {
+        "url": "urn:medvault:prescription-form",
+        "valueString": "Rețetă compensată (CNAM, e-Rețeta)"
+      },
+      {
+        "url": "urn:medvault:original-document",
+        "valueAttachment": {
+          "contentType": "application/pdf",
+          "language": "ro",
+          "url": "Binary/bin-0047",
+          "title": "Rețetă",
+          "size": 2817,
+          "hash": "pjxiED5OqgC5cmiuPVMqZzadn9w="
+        }
+      }
+    ],
+    "reasonCode": [
+      {
+        "text": "Hipertensiune arterială esențială (primară)",
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/icd-10",
+            "code": "I10",
+            "display": "Hipertensiune arterială esențială (primară)"
+          }
+        ]
+      }
+    ],
+    "encounter": {
+      "reference": "Encounter/enc-0013"
+    },
+    "subject": {
+      "reference": "Patient/pat-31094"
     }
   }
 ]

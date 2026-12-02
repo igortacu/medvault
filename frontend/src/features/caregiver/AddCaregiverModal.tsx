@@ -10,26 +10,18 @@ import { Checkbox } from '../../components/CheckBox';
 import { useToast } from '../../components/Toast';
 import { useCaregiverStore } from '../../store/caregiverStore';
 import type { DataCategory } from '../../api/types';
+import { ApiError } from '../../api/errors';
 import { categoryLabel, DATA_CATEGORIES as CATEGORIES } from './categoryLabels';
 
-interface AddCaregiverModalProps {
-  patientId: string;
-}
-
-function sameName(a: string, b: string): boolean {
-  return a.trim().toLowerCase() === b.trim().toLowerCase();
-}
-
-export function AddCaregiverModal({ patientId }: AddCaregiverModalProps) {
+/** Invites someone to be the signed-in patient's caregiver, by name and phone. */
+export function AddCaregiverModal() {
   const { t } = useTranslation(['caregiver', 'common']);
-  const findUserByPhone = useCaregiverStore((state) => state.findUserByPhone);
   const inviteCaregiver = useCaregiverStore((state) => state.inviteCaregiver);
   const { showToast } = useToast();
 
   const [open, setOpen] = useState(false);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
-  const [birthDate, setBirthDate] = useState('');
   const [phone, setPhone] = useState('');
   const [categories, setCategories] = useState<Record<DataCategory, boolean>>(
     {} as Record<DataCategory, boolean>
@@ -40,7 +32,6 @@ export function AddCaregiverModal({ patientId }: AddCaregiverModalProps) {
   function reset() {
     setFirstName('');
     setLastName('');
-    setBirthDate('');
     setPhone('');
     setCategories({} as Record<DataCategory, boolean>);
     setError(null);
@@ -53,32 +44,18 @@ export function AddCaregiverModal({ patientId }: AddCaregiverModalProps) {
   async function handleSubmit() {
     setError(null);
 
-    if (!firstName || !lastName || !birthDate || !phone) {
+    if (!firstName.trim() || !lastName.trim() || !phone.trim()) {
       setError(t('add.fillAll'));
       return;
     }
 
     setIsSubmitting(true);
     try {
-      const candidate = await findUserByPhone(phone);
-      if (!candidate) {
-        setError(t('add.noAccount'));
-        return;
-      }
-      if (
-        !sameName(candidate.firstName, firstName) ||
-        !sameName(candidate.lastName, lastName) ||
-        candidate.birthDate !== birthDate
-      ) {
-        setError(t('add.mismatch'));
-        return;
-      }
-
-      const selectedCategories = CATEGORIES.filter((c) => categories[c]);
       await inviteCaregiver({
-        patientId,
-        caregiverUserId: candidate.userId,
-        permissions: selectedCategories,
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        phone: phone.trim(),
+        permissions: CATEGORIES.filter((c) => categories[c]),
       });
 
       showToast({
@@ -90,7 +67,15 @@ export function AddCaregiverModal({ patientId }: AddCaregiverModalProps) {
       });
       reset();
       setOpen(false);
-    } catch {
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        setError(t('add.conflict'));
+        return;
+      }
+      if (err instanceof ApiError && err.status === 422) {
+        setError(t('add.fillAll'));
+        return;
+      }
       showToast({
         variant: 'error',
         title: t('add.failed'),
@@ -115,10 +100,7 @@ export function AddCaregiverModal({ patientId }: AddCaregiverModalProps) {
           {t('add.button')}
         </Button>
       </ModalTrigger>
-      <ModalContent
-        title={t('add.title')}
-        description={t('add.description')}
-      >
+      <ModalContent title={t('add.title')} description={t('add.description')}>
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FormField label={t('add.firstName')} required>
@@ -137,17 +119,10 @@ export function AddCaregiverModal({ patientId }: AddCaregiverModalProps) {
             </FormField>
           </div>
 
-          <FormField label={t('add.dateOfBirth')} required>
-            <Input
-              type="date"
-              value={birthDate}
-              onChange={(e) => setBirthDate(e.target.value)}
-            />
-          </FormField>
-
           <FormField
             label={t('add.phone')}
             required
+            hint={t('add.phoneHint')}
             error={error ?? undefined}
           >
             <Input

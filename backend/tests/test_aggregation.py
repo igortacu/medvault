@@ -305,6 +305,9 @@ class FakeDB:
         if params is not None and "action" in params:
             self.audits.append(params)
             return None
+        if params is not None and "expire_id" in params:
+            self.orm[UUID(params["expire_id"])].status = "expired"
+            return None
         if params is not None and "uid" in params:
             self.log.append("rebind")
             return None
@@ -471,6 +474,8 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
             _, sources = await self.run_fetch(db, handler)
             self.assertEqual(sources[0].status, "needs_reconnect")
             self.assertEqual(calls, [])
+            # The owner is offered "Reconnect": an active connection could not be.
+            self.assertEqual(db.orm[conn.id].status, "expired")
 
     async def test_unauthorised_source_is_reported(self):
         db = FakeDB([make_connection(self.a)], [self.a])

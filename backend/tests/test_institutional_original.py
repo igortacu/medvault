@@ -21,7 +21,7 @@ institutions = importlib.import_module("app.institutions.router")
 
 PATIENT = UUID("11111111-1111-1111-1111-111111111111")
 CAREGIVER = UUID("33333333-3333-3333-3333-333333333333")
-DEV_IDNP = "2001234567890"
+DEV_IDNP = "2001234567891"
 # The dev patient's consultation report at Medpark, with its PDF in Binary/bin-0004.
 DOC_REF = "institution:medpark/DocumentReference/doc-0001"
 
@@ -120,6 +120,9 @@ class InstitutionalOriginalTests(unittest.IsolatedAsyncioTestCase):
                 "code_challenge": challenge,
                 "code_challenge_method": "S256",
                 "idnp": DEV_IDNP,
+                "given_name": "Maria",
+                "family_name": "Rusu",
+                "birth_date": "1958-03-14",
             },
         )
         authorized = await http.get(

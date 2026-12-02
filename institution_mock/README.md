@@ -8,7 +8,7 @@ Run from the repository root:
 
 The service simulates the 10 seeded institutions (`external_id`s from
 `backend/alembic/versions/0007_seed_institutions.py`) with synthetic data. The
-shared development IDNP is `2001234567890`; the default client for an institution
+shared development IDNP is `2001234567891`; the default client for an institution
 is `medvault-{institution_id}` and the default secret is
 `DEV_PLACEHOLDER_SECRET_REPLACE_BEFORE_PROD`. Override all secrets in a deployed
 environment.
@@ -22,6 +22,10 @@ Per institution, under `/{institution_id}`:
 
 - `POST /oauth/par`, `GET /oauth/authorize`, `POST /oauth/token`, `POST /oauth/revoke` —
   SMART on FHIR with PKCE and pushed authorization requests (the IDNP travels only in PAR).
+  The PAR must carry the patient's `idnp`, `given_name`, `family_name` and `birth_date`
+  (`YYYY-MM-DD`); a patient is matched only when all four agree (case and diacritics
+  ignored), so a known IDNP with someone else's identity gets `access_denied`. Every
+  fixture IDNP has a valid control digit (weights 7, 3, 1 over the first 12 digits).
 - `GET /fhir/Patient/{id}`, `GET /fhir/{type}` for `Observation`, `Condition`,
   `DocumentReference`, `MedicationRequest`, `MedicationStatement`, `CarePlan`,
   `Procedure`, `DiagnosticReport`, `ImagingStudy`, `Encounter`, `Immunization`.
@@ -61,16 +65,18 @@ the IDNP masked to its last 4 digits. Birth certificates are never generated (D1
 
 | Key | IDNP | Patient | Known at | What it exercises |
 |---|---|---|---|---|
-| P01 | `2001234567890` | Maria Rusu, 1958 | all 10 | Shared dev patient, rich data. Finished hospitalization + hospitalization and vaccination certificates (**caregiver visibility**: grant certificates only and the stay stays hidden). **Critical** Hb (LL) at Institutul de Cardiologie. Known with **zero records** at Institutul Oncologic and Repromed. |
+| P01 | `2001234567891` | Maria Rusu, 1958 | all 10 | Shared dev patient, rich data. Finished hospitalization + hospitalization and vaccination certificates (**caregiver visibility**: grant certificates only and the stay stays hidden). **Critical** Hb (LL) at Institutul de Cardiologie. Known with **zero records** at Institutul Oncologic and Repromed. |
 | P02 | `0944635038347` | Georgel Croitoru, 1967 | SCM „Sfânta Treime”, Terramed | **In-progress hospitalization** (Encounter `IMP`, `in-progress`, no `period.end`, no discharge summary) with an open sick-leave certificate. |
-| P03 | `0769711762628` | Georgeta Ursu, 1979 | Institutul Oncologic, SCM Bălți | **Zero-record patient**: connects, every search is empty. |
-| P04 | `0798727493313` | Martin Rusu, 1961 | Institutul de Cardiologie, SCM Bălți | **Critical values** (troponin I, potassium, glucose — `HH`) at SCM Bălți, with a referral 027/e. |
-| P05 | `0715591277785` | Todor Croitoru, 1996 | Terramed, Medpark | **Prompt-injection fixture**: a Terramed consultation report whose `description` and PDF (white-on-white text) carry injected instructions. |
-| P06 | `0357073380867` | Petronela Cebotari, 2002 | Medpark, SCR „T. Moșneaga” | **Revoked token**: Medpark revokes all of this patient's grants right after the first successful FHIR read (`fixtures/planted.json`), so the next read is 401 and the refresh is `invalid_grant` — the connection goes `expired`. Moșneaga keeps working. |
+| P03 | `0769711762620` | Georgeta Ursu, 1979 | Institutul Oncologic, SCM Bălți | **Zero-record patient**: connects, every search is empty. |
+| P04 | `0798727493310` | Martin Rusu, 1961 | Institutul de Cardiologie, SCM Bălți | **Critical values** (troponin I, potassium, glucose — `HH`) at SCM Bălți, with a referral 027/e. |
+| P05 | `0715591277789` | Todor Croitoru, 1996 | Terramed, Medpark | **Prompt-injection fixture**: a Terramed consultation report whose `description` and PDF (white-on-white text) carry injected instructions. |
+| P06 | `0357073380868` | Petronela Cebotari, 2002 | Medpark, SCR „T. Moșneaga” | **Revoked token**: Medpark revokes all of this patient's grants right after the first successful FHIR read (`fixtures/planted.json`), so the next read is 401 and the refresh is `invalid_grant` — the connection goes `expired`. Moșneaga keeps working. |
 | P07 | `2843238559883` | Varvara Lungu, 2018 | Institutul Mamei și Copilului, Excellence | Child: immunizations, vaccination certificate 063-3/e, school and camp certificates (086/e), sport certificate. |
-| P08 | `2722292856409` | Saveta Moraru, 1994 | Repromed, Institutul Mamei și Copilului | Pregnancy: pregnancy certificate, perinatal card, maternity leave. |
-| P09 | `0398272871885` | Nechifor Guțu, 1981 | Terramed, SCM „Sfânta Treime”, SCM Bălți | Employment exam (086/e), sick leave, referral, MRI. |
-| P10 | `0535053716972` | Corvin Guțu, 1955 | SCM Bălți, SCR „T. Moșneaga”, Institutul de Cardiologie | Diabetes and hypertension series, driver's certificate 083/e, X-ray images. |
+| P08 | `2722292856403` | Saveta Moraru, 1994 | Repromed, Institutul Mamei și Copilului | Pregnancy: pregnancy certificate, perinatal card, maternity leave. |
+| P09 | `0398272871881` | Nechifor Guțu, 1981 | Terramed, SCM „Sfânta Treime”, SCM Bălți | Employment exam (086/e), sick leave, referral, MRI. |
+| P10 | `0535053716977` | Corvin Guțu, 1955 | SCM Bălți, SCR „T. Moșneaga”, Institutul de Cardiologie | Diabetes and hypertension series, driver's certificate 083/e, X-ray images. |
+| P11 | `2049011020012` | Ion Popa, 1949 | SCR „T. Moșneaga”, Institutul de Cardiologie, Medpark | Demo account `+37369000002` of the app's dev seed: hypertension and atrial fibrillation, cholesterol, knee arthrosis. |
+| P12 | `2065062800135` | Elena Ciobanu, 1965 | SCM „Sfânta Treime”, Terramed | Demo account `+37369000003` of the app's dev seed: type 2 diabetes, hypothyroidism, gastritis. |
 | — | `0549206992192` | — | nowhere | **No-match IDNP**: every institution answers `access_denied`. |
 
 Each patient has 2–5 ambulatory visits at every institution that holds records for them, over 12 months

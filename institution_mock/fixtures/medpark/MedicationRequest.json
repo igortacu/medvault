@@ -59,7 +59,7 @@
           "url": "Binary/bin-0003",
           "title": "Rețetă",
           "size": 2621,
-          "hash": "WfVGXyh0y7d2ltseUEMIXkj2dw4="
+          "hash": "SktkbfUzPfMrsZNuep5JBj9hXHc="
         }
       }
     ],
@@ -142,7 +142,7 @@
           "url": "Binary/bin-0006",
           "title": "Rețetă",
           "size": 2628,
-          "hash": "OaeNpvtrVDfLFH3RSUJnpewq9Ek="
+          "hash": "+RZmF9ObZouZdlL8IfvVxeHuf90="
         }
       }
     ],
@@ -225,7 +225,7 @@
           "url": "Binary/bin-0008",
           "title": "Rețetă",
           "size": 2628,
-          "hash": "2duXwnjelr1iuUXizWcVat1fy2c="
+          "hash": "nS2Uw5gb/CgjtnOwU13l4X74nhg="
         }
       }
     ],
@@ -308,7 +308,7 @@
           "url": "Binary/bin-0009",
           "title": "Rețetă",
           "size": 2806,
-          "hash": "Wt7TIrP6lnIirV3ZTAy5bu4y8HU="
+          "hash": "Spka0hOH4+bdpYEow1QOTLixi6Y="
         }
       }
     ],
@@ -391,7 +391,7 @@
           "url": "Binary/bin-0013",
           "title": "Rețetă",
           "size": 2806,
-          "hash": "9By+fBQojKSwMOEZSPq7S/w085Q="
+          "hash": "Ycvgb27NfbW7r9jm/XoDuqupAqc="
         }
       }
     ],
@@ -474,7 +474,7 @@
           "url": "Binary/bin-0016",
           "title": "Rețetă",
           "size": 2806,
-          "hash": "r8oDKy/Qb685GQwUYlLdGkWTvfc="
+          "hash": "qKI3y4o/P1V+IB4l9ZVkAlfs21U="
         }
       }
     ],
@@ -495,6 +495,172 @@
     },
     "subject": {
       "reference": "Patient/pat-27306"
+    }
+  },
+  {
+    "resourceType": "MedicationRequest",
+    "id": "mr-0007",
+    "meta": {
+      "source": "urn:medvault:institution:medpark"
+    },
+    "status": "completed",
+    "intent": "order",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "urn:medvault:document-type",
+            "code": "prescription"
+          }
+        ]
+      }
+    ],
+    "medicationCodeableConcept": {
+      "text": "Ibuprofenum comprimate 400 mg (Nurofen)",
+      "coding": [
+        {
+          "system": "http://www.whocc.no/atc",
+          "code": "M01AE01",
+          "display": "Ibuprofenum"
+        }
+      ]
+    },
+    "authoredOn": "2026-01-13",
+    "requester": {
+      "display": "Dr. Sandu Răileanu"
+    },
+    "dosageInstruction": [
+      {
+        "text": "1 comprimat de 3 ori pe zi, după masă, 5 zile"
+      }
+    ],
+    "dispenseRequest": {
+      "validityPeriod": {
+        "start": "2026-01-13",
+        "end": "2026-02-12"
+      }
+    },
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Ortopedie și traumatologie"
+      },
+      {
+        "url": "urn:medvault:prescription-form",
+        "valueString": "Rețetă (formular nr. 1)"
+      },
+      {
+        "url": "urn:medvault:original-document",
+        "valueAttachment": {
+          "contentType": "application/pdf",
+          "language": "ro",
+          "url": "Binary/bin-0019",
+          "title": "Rețetă",
+          "size": 2620,
+          "hash": "5jXCkWiw/5MZBrVqnlN6ErXR3G8="
+        }
+      }
+    ],
+    "reasonCode": [
+      {
+        "text": "Gonartroză, neprecizată",
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/icd-10",
+            "code": "M17.9",
+            "display": "Gonartroză, neprecizată"
+          }
+        ]
+      }
+    ],
+    "encounter": {
+      "reference": "Encounter/enc-0008"
+    },
+    "subject": {
+      "reference": "Patient/pat-71498"
+    }
+  },
+  {
+    "resourceType": "MedicationRequest",
+    "id": "mr-0008",
+    "meta": {
+      "source": "urn:medvault:institution:medpark"
+    },
+    "status": "completed",
+    "intent": "order",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "urn:medvault:document-type",
+            "code": "prescription"
+          }
+        ]
+      }
+    ],
+    "medicationCodeableConcept": {
+      "text": "Ibuprofenum comprimate 400 mg (Nurofen)",
+      "coding": [
+        {
+          "system": "http://www.whocc.no/atc",
+          "code": "M01AE01",
+          "display": "Ibuprofenum"
+        }
+      ]
+    },
+    "authoredOn": "2026-03-31",
+    "requester": {
+      "display": "Dr. Haralambie Țîbuleac"
+    },
+    "dosageInstruction": [
+      {
+        "text": "1 comprimat de 3 ori pe zi, după masă, 5 zile"
+      }
+    ],
+    "dispenseRequest": {
+      "validityPeriod": {
+        "start": "2026-03-31",
+        "end": "2026-04-30"
+      }
+    },
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Ortopedie și traumatologie"
+      },
+      {
+        "url": "urn:medvault:prescription-form",
+        "valueString": "Rețetă (formular nr. 1)"
+      },
+      {
+        "url": "urn:medvault:original-document",
+        "valueAttachment": {
+          "contentType": "application/pdf",
+          "language": "ro",
+          "url": "Binary/bin-0022",
+          "title": "Rețetă",
+          "size": 2628,
+          "hash": "grB9NGYQWRkCKiBccU4PvG/L1FU="
+        }
+      }
+    ],
+    "reasonCode": [
+      {
+        "text": "Gonartroză, neprecizată",
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/icd-10",
+            "code": "M17.9",
+            "display": "Gonartroză, neprecizată"
+          }
+        ]
+      }
+    ],
+    "encounter": {
+      "reference": "Encounter/enc-0009"
+    },
+    "subject": {
+      "reference": "Patient/pat-71498"
     }
   }
 ]
