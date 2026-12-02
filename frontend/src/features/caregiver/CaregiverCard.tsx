@@ -9,7 +9,7 @@ import { Checkbox } from '../../components/CheckBox';
 import { useToast } from '../../components/Toast';
 import type { Caregiver, CaregiverLinkStatus } from '../../api/caregiver.types';
 import type { DataCategory } from '../../api/types';
-import { categoryLabel } from './categoryLabels';
+import { categoryLabel, DATA_CATEGORIES } from './categoryLabels';
 
 const STATUS_VARIANT: Record<
   CaregiverLinkStatus,
@@ -49,8 +49,11 @@ export function CaregiverCard({ caregiver }: { caregiver: Caregiver }) {
     setGranted(initialGranted);
   }
 
-  const isDirty = caregiver.permissions.some(
-    (permission) => granted[permission.category] !== permission.granted
+  // The backend only returns categories that have a row; a missing one is
+  // simply not granted, and must still be offered so it can be granted.
+  const isDirty = DATA_CATEGORIES.some(
+    (category) =>
+      (granted[category] ?? false) !== (initialGranted[category] ?? false)
   );
 
   function toggleCategory(category: DataCategory) {
@@ -106,13 +109,13 @@ export function CaregiverCard({ caregiver }: { caregiver: Caregiver }) {
         </p>
 
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {caregiver.permissions.map((permission) => (
+          {DATA_CATEGORIES.map((category) => (
             <Checkbox
-              key={permission.category}
-              id={`permission-${caregiver.linkId}-${permission.category}`}
-              label={categoryLabel(permission.category)}
-              checked={granted[permission.category] ?? false}
-              onChange={() => toggleCategory(permission.category)}
+              key={category}
+              id={`permission-${caregiver.linkId}-${category}`}
+              label={categoryLabel(category)}
+              checked={granted[category] ?? false}
+              onChange={() => toggleCategory(category)}
             />
           ))}
         </div>
