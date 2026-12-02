@@ -335,6 +335,7 @@ def _narrative(spec: DocSpec, page: Page) -> None:
         "ecg_report": "ELECTROCARDIOGRAMĂ — CONCLUZIE",
         "ultrasound_report": "ECOGRAFIE — RAPORT",
         "allergy_record": "FIȘĂ DE ALERGII",
+        "immunization_record": "FIȘĂ DE IMUNIZĂRI",
         "medication_record": "FIȘĂ DE TRATAMENT MEDICAMENTOS",
     }
     _header(page, spec, titles[spec.kind], spec.specialty)
@@ -350,6 +351,7 @@ TEMPLATES = {
     "diagnosis_record": _narrative, "consultation_report": _narrative,
     "discharge_summary": _narrative, "referral": _narrative,
     "ecg_report": _narrative, "ultrasound_report": _narrative, "allergy_record": _narrative,
+    "immunization_record": _narrative,
 }
 
 

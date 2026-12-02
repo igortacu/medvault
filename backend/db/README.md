@@ -28,8 +28,8 @@ Expected output (row counts):
 
 ```
 users 10 · patient_profiles 8 · caregiver_links 8 · caregiver_permissions 19
-institution_connections 7 · documents 34 · data_exports 1 · audit_logs 9
-document files 34
+institution_connections 7 · documents 46 · data_exports 1 · audit_logs 9
+document files 46
 ```
 
 `institutions` (10) come from migration `0007`, not this script.
@@ -74,8 +74,8 @@ Elena has a `no_match` connection.
 
 ## Seeded documents
 
-34 self-uploaded documents across all eight patients (`seed_documents.py`), 2–8 each,
-in every category: the 16 of the Maria showcase, more for Maria and Elena, and those
+46 self-uploaded documents across all eight patients (`seed_documents.py`), 5–8 each,
+with something in every tab for every patient: the 16 of the Maria showcase, more for Maria and Elena, and those
 of the OCR demo patients (Ana, Sergiu, Olga, Natalia). Their originals come in three forms, like real uploads:
 
 - **text PDFs** — lab results, certificates, diagnosis notes, discharge summaries;
