@@ -18,6 +18,7 @@ from __future__ import annotations
 import datetime
 import hashlib
 import io
+import json
 import os
 import time
 from pathlib import Path
@@ -399,13 +400,12 @@ def seed_exports(cur) -> None:
 
 
 def seed_audit(cur) -> None:
-    # audit_logs.id is GENERATED ALWAYS; guard on a seed marker so re-runs don't duplicate.
-    cur.execute("SELECT count(*) FROM medvault.audit_logs WHERE metadata->>'seed' = 'true'")
-    if cur.fetchone()[0]:
-        return
+    # audit_logs.id is GENERATED ALWAYS, so ON CONFLICT can't help. The first three
+    # entries predate per-entry keys and share one marker; later ones carry a
+    # `seed_key` each, so new entries also reach databases seeded before them.
     cur.execute("SELECT external_id, id FROM medvault.institutions")
     inst = {ext: iid for ext, iid in cur.fetchall()}
-    entries = [
+    legacy = [
         ("connection.created", str(_P1), str(_P1), "institution_connection",
          "40000000-0000-0000-0000-000000000001", str(inst["imsp-scr-t-mosneaga"]), "success"),
         ("connection.revoked", str(_P1), str(_P1), "institution_connection",
@@ -413,16 +413,43 @@ def seed_audit(cur) -> None:
         ("document.viewed", str(_C1), str(_P1), "document",
          "50000000-0000-0000-0000-000000000002", None, "success"),
     ]
-    for action, actor, subject, rtype, rid, iid, outcome in entries:
+    # (seed_key, action, actor, subject, resource_type, resource_id, institution, outcome)
+    keyed = [
+        ("maria-caregiver-accept-ion", "caregiver_accept", str(_P1), str(_P2), "caregiver_link",
+         str(LINKS[3][0]), None, "success"),
+        ("maria-vault-switch-ion", "vault_switch", str(_P1), str(_P2), None, None, None, "success"),
+        ("maria-upload-ion-urinalysis", "upload_document", str(_P1), str(_P2), "document",
+         "50000000-0000-0000-0000-000000000011", None, "success"),
+        ("maria-view-ion-original", "view_original_document", str(_P1), str(_P2), "document",
+         "50000000-0000-0000-0000-000000000010", None, "success"),
+        ("andrei-upload-maria-allergy", "upload_document", str(_C1), str(_P1), "document",
+         "50000000-0000-0000-0000-000000000007", None, "success"),
+        ("maria-revoke-elena", "revoke_access", str(_P1), str(_P1), "caregiver_link",
+         str(LINKS[6][0]), None, "success"),
+    ]
+
+    insert = """
+        INSERT INTO medvault.audit_logs
+          (actor_user_id, subject_patient_id, action, resource_type, resource_id,
+           institution_id, outcome, metadata)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s::jsonb)
+    """
+    cur.execute(
+        "SELECT count(*) FROM medvault.audit_logs "
+        "WHERE metadata->>'seed' = 'true' AND NOT metadata ? 'seed_key'"
+    )
+    if not cur.fetchone()[0]:
+        for action, actor, subject, rtype, rid, iid, outcome in legacy:
+            cur.execute(insert, (actor, subject, action, rtype, rid, iid, outcome, '{"seed": true}'))
+
+    for key, action, actor, subject, rtype, rid, iid, outcome in keyed:
         cur.execute(
-            """
-            INSERT INTO medvault.audit_logs
-              (actor_user_id, subject_patient_id, action, resource_type, resource_id,
-               institution_id, outcome, metadata)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, '{"seed": true}'::jsonb)
-            """,
-            (actor, subject, action, rtype, rid, iid, outcome),
+            "SELECT 1 FROM medvault.audit_logs WHERE metadata->>'seed_key' = %s", (key,)
         )
+        if cur.fetchone():
+            continue
+        metadata = json.dumps({"seed": True, "seed_key": key})
+        cur.execute(insert, (actor, subject, action, rtype, rid, iid, outcome, metadata))
 
 
 def main() -> None:
