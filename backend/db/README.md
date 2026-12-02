@@ -53,7 +53,11 @@ Maria's prescriptions/analyses/certificates and update her measurement.
 
 ## Coherence with the other systems
 
-- User/institution ids and the shared dev IDNP (`2001234567890`, Maria) match the
+- Every account has an IDNP (stored encrypted, migration 0014): Maria `2001234567891`,
+  Ion `2049011020012`, Elena `2065062800135`, Andrei `2085012000448`, Daniela
+  `2090090500513`. The three patients' IDNPs, names and birth dates match the mock's
+  fixtures, so connecting a hospital finds their records.
+- User/institution ids and the shared dev IDNP (`2001234567891`, Maria) match the
   **mock API** fixtures (`institution_mock/fixtures/`) and the **frontend** mock
   (`frontend/src/mocks/seed.json`), so all three tell the same story.
 - Encrypted columns (document titles, tokens) hold **placeholder** bytea — there is

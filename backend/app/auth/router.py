@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select, text
 
 from app.audit.logger import write_audit_log
-from app.auth import challenges, mailer, sessions, throttle, validation
+from app.auth import challenges, idnp, mailer, sessions, throttle, validation
 from app.auth.dependencies import RequestContext, get_request_context
 from app.database import get_session_factory, redis_client
 from app.models.user import User
@@ -57,6 +57,7 @@ class SignupRequest(BaseModel):
     email: str = Field(max_length=validation.EMAIL_MAX + 16)
     date_of_birth: date
     password: str = Field(max_length=validation.PASSWORD_MAX * 2)
+    idnp: str = Field(max_length=32)
 
 
 class LoginRequest(BaseModel):
@@ -100,6 +101,8 @@ class CurrentUser(BaseModel):
     email: str
     status: str
     created_at: datetime
+    # Only ever the masked form ("200•••••••896"); None for pre-0014 accounts.
+    idnp_masked: str | None = None
 
 
 # --- Helpers ------------------------------------------------------------------
@@ -208,18 +211,21 @@ async def signup(body: SignupRequest, request: Request) -> ChallengeResponse:
             "email": (validation.normalize_email, body.email),
             "date_of_birth": (validation.validate_dob, body.date_of_birth),
             "password": (validation.validate_password, body.password),
+            "idnp": (idnp.validate_idnp, body.idnp),
         }
     )
     if errors:
         raise _field_errors(errors)
 
     password_hash = await run_in_threadpool(_hasher.hash, clean["password"])
+    idnp_ciphertext, idnp_key_version = idnp.encrypt(clean["idnp"])
     async with get_session_factory()() as db:
         user_id = (
             await db.execute(
                 text(
                     "SELECT medvault.auth_register_user("
-                    ":first, :last, :phone, :email, :dob, :hash)"
+                    ":first, :last, :phone, :email, :dob, :hash, "
+                    ":idnp_ciphertext, CAST(:idnp_key_version AS smallint), :idnp_hash)"
                 ),
                 {
                     "first": clean["first_name"],
@@ -228,6 +234,9 @@ async def signup(body: SignupRequest, request: Request) -> ChallengeResponse:
                     "email": clean["email"],
                     "dob": clean["date_of_birth"],
                     "hash": password_hash,
+                    "idnp_ciphertext": idnp_ciphertext,
+                    "idnp_key_version": idnp_key_version,
+                    "idnp_hash": idnp.lookup_hash(clean["idnp"]),
                 },
             )
         ).scalar_one()
@@ -235,9 +244,9 @@ async def signup(body: SignupRequest, request: Request) -> ChallengeResponse:
 
     sent_to = mailer.mask(clean["email"])
     if user_id is None:
-        # The phone or the email belongs to an active account. Answer exactly as for
-        # free ones (201 + a challenge) so sign-up cannot be used to find registered
-        # phones or emails; the decoy never verifies and sends nothing.
+        # The phone, the email or the IDNP belongs to an active account. Answer exactly
+        # as for free ones (201 + a challenge) so sign-up cannot be used to find
+        # registered phones, emails or IDNPs; the decoy never verifies and sends nothing.
         await _audit("auth.signup", "denied")
         return ChallengeResponse(
             challenge_id=await challenges.start("signup", clean["phone"], None),
@@ -458,4 +467,15 @@ def _to_current_user(user: User) -> CurrentUser:
         email=user.email,
         status=str(getattr(user.status, "value", user.status)),
         created_at=user.created_at,
+        idnp_masked=_masked_idnp(user),
     )
+
+
+def _masked_idnp(user: User) -> str | None:
+    if user.idnp_ciphertext is None or user.idnp_key_version is None:
+        return None
+    try:
+        return idnp.mask(idnp.decrypt(user.idnp_ciphertext, user.idnp_key_version))
+    except Exception:
+        log.warning("Stored IDNP cannot be decrypted")
+        return None
