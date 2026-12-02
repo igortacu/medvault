@@ -55,7 +55,7 @@
           "url": "Binary/bin-0004",
           "title": "Consultația medicului specialist — ortopedie și traumatologie",
           "size": 2779,
-          "hash": "NYJEP8wPqfFuOoivkaf0mgqc+Jc="
+          "hash": "Ikhf0BHJdr3rhC6R75Evac0MELg="
         }
       }
     ]
@@ -116,7 +116,7 @@
           "url": "Binary/bin-0010",
           "title": "Consultația medicului specialist — endocrinologie",
           "size": 2798,
-          "hash": "fIgMobAt8jbn5VwrjHsRTQsvZcE="
+          "hash": "6J6QZJd6tSW6y+q9iFrZxN2xEpA="
         }
       }
     ]
@@ -177,7 +177,7 @@
           "url": "Binary/bin-0014",
           "title": "Consultația medicului specialist — endocrinologie",
           "size": 2798,
-          "hash": "0dYA/DjUAWEDtPwviVfTU57gInU="
+          "hash": "PJSlmIpBUZgWgTsf2d/OftjxtEI="
         }
       }
     ]
@@ -238,7 +238,129 @@
           "url": "Binary/bin-0017",
           "title": "Consultația medicului specialist — endocrinologie",
           "size": 2798,
-          "hash": "eExjhQT/w34Lh9MY7YackiBEVTY="
+          "hash": "hOVQ0W2a1A3AHm13yB/qBy7jSEg="
+        }
+      }
+    ]
+  },
+  {
+    "resourceType": "DocumentReference",
+    "id": "doc-0005",
+    "meta": {
+      "source": "urn:medvault:institution:medpark"
+    },
+    "status": "current",
+    "docStatus": "final",
+    "type": {
+      "coding": [
+        {
+          "system": "urn:medvault:document-type",
+          "code": "consultation_report"
+        },
+        {
+          "system": "http://loinc.org",
+          "code": "11488-4",
+          "display": "Consult note"
+        }
+      ],
+      "text": "Consultația medicului specialist — ortopedie și traumatologie"
+    },
+    "date": "2026-01-13T15:50:00Z",
+    "author": [
+      {
+        "display": "Dr. Sandu Răileanu"
+      }
+    ],
+    "custodian": {
+      "display": "Spitalul Internațional Medpark — Demo"
+    },
+    "description": "Consultație: Gonartroză, neprecizată",
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Ortopedie și traumatologie"
+      }
+    ],
+    "context": {
+      "encounter": [
+        {
+          "reference": "Encounter/enc-0008"
+        }
+      ]
+    },
+    "subject": {
+      "reference": "Patient/pat-71498"
+    },
+    "content": [
+      {
+        "attachment": {
+          "contentType": "application/pdf",
+          "language": "ro",
+          "url": "Binary/bin-0020",
+          "title": "Consultația medicului specialist — ortopedie și traumatologie",
+          "size": 2778,
+          "hash": "Pr3TxmCwBK1sNsFhwOZrQ4RYD58="
+        }
+      }
+    ]
+  },
+  {
+    "resourceType": "DocumentReference",
+    "id": "doc-0006",
+    "meta": {
+      "source": "urn:medvault:institution:medpark"
+    },
+    "status": "current",
+    "docStatus": "final",
+    "type": {
+      "coding": [
+        {
+          "system": "urn:medvault:document-type",
+          "code": "consultation_report"
+        },
+        {
+          "system": "http://loinc.org",
+          "code": "11488-4",
+          "display": "Consult note"
+        }
+      ],
+      "text": "Consultația medicului specialist — ortopedie și traumatologie"
+    },
+    "date": "2026-03-31T12:00:00Z",
+    "author": [
+      {
+        "display": "Dr. Haralambie Țîbuleac"
+      }
+    ],
+    "custodian": {
+      "display": "Spitalul Internațional Medpark — Demo"
+    },
+    "description": "Consultație: Gonartroză, neprecizată",
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Ortopedie și traumatologie"
+      }
+    ],
+    "context": {
+      "encounter": [
+        {
+          "reference": "Encounter/enc-0009"
+        }
+      ]
+    },
+    "subject": {
+      "reference": "Patient/pat-71498"
+    },
+    "content": [
+      {
+        "attachment": {
+          "contentType": "application/pdf",
+          "language": "ro",
+          "url": "Binary/bin-0023",
+          "title": "Consultația medicului specialist — ortopedie și traumatologie",
+          "size": 2786,
+          "hash": "WDc5UEt5S7LIptwAIJANnhjGOzg="
         }
       }
     ]

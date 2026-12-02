@@ -55,7 +55,7 @@
           "url": "Binary/bin-0003",
           "title": "Consultația medicului specialist — medicină internă",
           "size": 2795,
-          "hash": "4nPIvi59y9QGGKQ7+e+T27KFfGM="
+          "hash": "+1Pjtf2zdmwEaHrrKoSUvw7QO6A="
         }
       }
     ]
@@ -116,7 +116,7 @@
           "url": "Binary/bin-0009",
           "title": "Consultația medicului specialist — medicină internă",
           "size": 2795,
-          "hash": "k+J7RhzSDFTB95cNMlmGtUBHEto="
+          "hash": "PYFxVTpS91slUsBQqrqy28GOM1k="
         }
       }
     ]
@@ -181,7 +181,7 @@
           "url": "Binary/bin-0015",
           "title": "Extras din fișa medicală a bolnavului de staționar (epicriză de externare)",
           "size": 3820,
-          "hash": "tFgeLsENRUIY1pqwpcJ63xnMg+k="
+          "hash": "dM1hAQfjAFfuctgXhVK2MluVKX0="
         }
       }
     ]
@@ -237,7 +237,7 @@
           "url": "Binary/bin-0016",
           "title": "Adeverință de spitalizare",
           "size": 2532,
-          "hash": "LXbs/AzAKHuiszp7vqxj1Kxgr8E="
+          "hash": "bk5jhcBcsCNo8pWOBkbBkcdMlYk="
         }
       }
     ]
@@ -286,7 +286,7 @@
           "url": "Binary/bin-0017",
           "title": "Anamneza bolii și a vieții",
           "size": 2507,
-          "hash": "oFyj6FlaAiZ2QBqlCyPeaUhZiAo="
+          "hash": "uSQVrOk9hmK0nEFDNwsdvJPODJw="
         }
       }
     ]
@@ -335,7 +335,7 @@
           "url": "Binary/bin-0018",
           "title": "Anamneză familială",
           "size": 2397,
-          "hash": "7rUZHdyfH7o3b2P1BPTOgHYmgfg="
+          "hash": "TABLlCqhxe/+LTjkKkN3XNWAeeY="
         }
       }
     ]
@@ -384,7 +384,7 @@
           "url": "Binary/bin-0019",
           "title": "Antecedente chirurgicale",
           "size": 2300,
-          "hash": "+AKrf8qt+vi4H3kILmsdTVKusCI="
+          "hash": "4dXznaFiDGZShje91B3wMYM+nvQ="
         }
       }
     ]
@@ -433,7 +433,7 @@
           "url": "Binary/bin-0020",
           "title": "Fișă alergologică",
           "size": 2324,
-          "hash": "AfvV922mYAK2PVNaxhQG3yJUF7Y="
+          "hash": "KvNMW/LVqaeg1itcMZnUW/tRHUw="
         }
       }
     ]
@@ -494,7 +494,7 @@
           "url": "Binary/bin-0021",
           "title": "Notă de evoluție în staționar",
           "size": 2337,
-          "hash": "pXfslaa1OlsWYvqjzMXZubEp8i0="
+          "hash": "5JmXPjLXF8p9AtiTyP4WVnmG0vY="
         }
       }
     ]
@@ -555,7 +555,7 @@
           "url": "Binary/bin-0024",
           "title": "Consultația medicului specialist — cardiologie",
           "size": 2860,
-          "hash": "L4IpGUWBj2m0MHdzea7vqvzD90Q="
+          "hash": "Z9zJUaA74hLR67GSCMbwFXyPPUU="
         }
       }
     ]
@@ -616,7 +616,7 @@
           "url": "Binary/bin-0027",
           "title": "Consultația medicului specialist — cardiologie",
           "size": 2868,
-          "hash": "/GYQ7xonj13Qi9VfDVUOoD9Waro="
+          "hash": "RQuMfAS+R1ATEo3hsXDxJQaXgWk="
         }
       }
     ]
@@ -665,7 +665,7 @@
           "url": "Binary/bin-0028",
           "title": "Adeverință privind incapacitatea temporară a studentului (formular 095/e)",
           "size": 2701,
-          "hash": "Ty0WqdGtoyz/RYSJ9jbURK3MpQw="
+          "hash": "CM5j/EuxQW1VqtGHUBi0YaOdYo4="
         }
       }
     ]
@@ -714,7 +714,7 @@
           "url": "Binary/bin-0029",
           "title": "Adeverință medicală (formular 086/e)",
           "size": 2797,
-          "hash": "rgQxzWgNtH6t2RvhAAMGcCvQeuo="
+          "hash": "v47Mtbdkk31FUM4fGRJ/5/59jjw="
         }
       }
     ]
@@ -775,7 +775,129 @@
           "url": "Binary/bin-0031",
           "title": "Consultația medicului specialist — cardiologie",
           "size": 2718,
-          "hash": "taU4MC6HPjlQGSuo4joXHOBtpoU="
+          "hash": "YJHjFqtikptKGok+JY82hFJAeVY="
+        }
+      }
+    ]
+  },
+  {
+    "resourceType": "DocumentReference",
+    "id": "doc-0015",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-scr-t-mosneaga"
+    },
+    "status": "current",
+    "docStatus": "final",
+    "type": {
+      "coding": [
+        {
+          "system": "urn:medvault:document-type",
+          "code": "consultation_report"
+        },
+        {
+          "system": "http://loinc.org",
+          "code": "11488-4",
+          "display": "Consult note"
+        }
+      ],
+      "text": "Consultația medicului specialist — cardiologie"
+    },
+    "date": "2026-03-29T12:30:00Z",
+    "author": [
+      {
+        "display": "Dr. Grațian Croitoru"
+      }
+    ],
+    "custodian": {
+      "display": "Spitalul Clinic Republican „Timofei Moșneaga” — Demo"
+    },
+    "description": "Consultație: Hipercolesterolemie pură",
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Cardiologie"
+      }
+    ],
+    "context": {
+      "encounter": [
+        {
+          "reference": "Encounter/enc-0009"
+        }
+      ]
+    },
+    "subject": {
+      "reference": "Patient/pat-48868"
+    },
+    "content": [
+      {
+        "attachment": {
+          "contentType": "application/pdf",
+          "language": "ro",
+          "url": "Binary/bin-0033",
+          "title": "Consultația medicului specialist — cardiologie",
+          "size": 2751,
+          "hash": "Zq+6Sk1FdpnO1QOU1RwzVCA4aXU="
+        }
+      }
+    ]
+  },
+  {
+    "resourceType": "DocumentReference",
+    "id": "doc-0016",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-scr-t-mosneaga"
+    },
+    "status": "current",
+    "docStatus": "final",
+    "type": {
+      "coding": [
+        {
+          "system": "urn:medvault:document-type",
+          "code": "consultation_report"
+        },
+        {
+          "system": "http://loinc.org",
+          "code": "11488-4",
+          "display": "Consult note"
+        }
+      ],
+      "text": "Consultația medicului specialist — cardiologie"
+    },
+    "date": "2026-06-10T12:50:00Z",
+    "author": [
+      {
+        "display": "Dr. Erica Grosu"
+      }
+    ],
+    "custodian": {
+      "display": "Spitalul Clinic Republican „Timofei Moșneaga” — Demo"
+    },
+    "description": "Consultație: Hipercolesterolemie pură",
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Cardiologie"
+      }
+    ],
+    "context": {
+      "encounter": [
+        {
+          "reference": "Encounter/enc-0010"
+        }
+      ]
+    },
+    "subject": {
+      "reference": "Patient/pat-48868"
+    },
+    "content": [
+      {
+        "attachment": {
+          "contentType": "application/pdf",
+          "language": "ro",
+          "url": "Binary/bin-0036",
+          "title": "Consultația medicului specialist — cardiologie",
+          "size": 2743,
+          "hash": "IR8jeQlo4+0wWlzT86Ta25JkKY0="
         }
       }
     ]

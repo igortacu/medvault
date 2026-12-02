@@ -249,5 +249,101 @@
     "subject": {
       "reference": "Patient/pat-47123"
     }
+  },
+  {
+    "resourceType": "Encounter",
+    "id": "enc-0006",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-scm-sfanta-treime"
+    },
+    "status": "finished",
+    "class": {
+      "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+      "code": "AMB",
+      "display": "ambulatory"
+    },
+    "reasonCode": [
+      {
+        "text": "Diabet zaharat tip 2 fără complicații",
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/icd-10",
+            "code": "E11.9",
+            "display": "Diabet zaharat tip 2 fără complicații"
+          }
+        ]
+      }
+    ],
+    "period": {
+      "start": "2026-07-16T09:00:00Z",
+      "end": "2026-07-16T09:25:00Z"
+    },
+    "participant": [
+      {
+        "individual": {
+          "display": "Dr. Eftimie Railean"
+        }
+      }
+    ],
+    "serviceProvider": {
+      "display": "Spitalul Clinic Municipal „Sfânta Treime” — Demo"
+    },
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Medicină internă"
+      }
+    ],
+    "subject": {
+      "reference": "Patient/pat-13616"
+    }
+  },
+  {
+    "resourceType": "Encounter",
+    "id": "enc-0007",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-scm-sfanta-treime"
+    },
+    "status": "finished",
+    "class": {
+      "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+      "code": "AMB",
+      "display": "ambulatory"
+    },
+    "reasonCode": [
+      {
+        "text": "Hipotiroidie, neprecizată",
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/icd-10",
+            "code": "E03.9",
+            "display": "Hipotiroidie, neprecizată"
+          }
+        ]
+      }
+    ],
+    "period": {
+      "start": "2026-08-29T16:15:00Z",
+      "end": "2026-08-29T16:40:00Z"
+    },
+    "participant": [
+      {
+        "individual": {
+          "display": "Dr. Eftimie Railean"
+        }
+      }
+    ],
+    "serviceProvider": {
+      "display": "Spitalul Clinic Municipal „Sfânta Treime” — Demo"
+    },
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Medicină internă"
+      }
+    ],
+    "subject": {
+      "reference": "Patient/pat-13616"
+    }
   }
 ]

@@ -59,7 +59,7 @@
           "url": "Binary/bin-0002",
           "title": "Rețetă",
           "size": 2714,
-          "hash": "IOoviXRzEinSxqhZ+o00dFwU5Q0="
+          "hash": "m4dHGdGn9lUbr0rTTGwd0i8V8UY="
         }
       }
     ],
@@ -142,7 +142,7 @@
           "url": "Binary/bin-0005",
           "title": "Rețetă",
           "size": 2716,
-          "hash": "l6CDSSQh2x4gHHnedtBlfiD6hKg="
+          "hash": "n3QzooEQYh1I3LY7Q+McJcE3qQY="
         }
       }
     ],
@@ -329,6 +329,172 @@
     },
     "subject": {
       "reference": "Patient/pat-69326"
+    }
+  },
+  {
+    "resourceType": "MedicationRequest",
+    "id": "mr-0005",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-scm-sfanta-treime"
+    },
+    "status": "active",
+    "intent": "order",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "urn:medvault:document-type",
+            "code": "prescription"
+          }
+        ]
+      }
+    ],
+    "medicationCodeableConcept": {
+      "text": "Metforminum comprimate 850 mg (Siofor)",
+      "coding": [
+        {
+          "system": "http://www.whocc.no/atc",
+          "code": "A10BA02",
+          "display": "Metforminum"
+        }
+      ]
+    },
+    "authoredOn": "2026-07-16",
+    "requester": {
+      "display": "Dr. Eftimie Railean"
+    },
+    "dosageInstruction": [
+      {
+        "text": "1 comprimat de 2 ori pe zi, după masă"
+      }
+    ],
+    "dispenseRequest": {
+      "validityPeriod": {
+        "start": "2026-07-16",
+        "end": "2026-08-15"
+      }
+    },
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Medicină internă"
+      },
+      {
+        "url": "urn:medvault:prescription-form",
+        "valueString": "Rețetă compensată (CNAM, e-Rețeta)"
+      },
+      {
+        "url": "urn:medvault:original-document",
+        "valueAttachment": {
+          "contentType": "application/pdf",
+          "language": "ro",
+          "url": "Binary/bin-0021",
+          "title": "Rețetă",
+          "size": 2858,
+          "hash": "XkTc/eCuqqkWpOKKIDzCFgla3og="
+        }
+      }
+    ],
+    "reasonCode": [
+      {
+        "text": "Diabet zaharat tip 2 fără complicații",
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/icd-10",
+            "code": "E11.9",
+            "display": "Diabet zaharat tip 2 fără complicații"
+          }
+        ]
+      }
+    ],
+    "encounter": {
+      "reference": "Encounter/enc-0006"
+    },
+    "subject": {
+      "reference": "Patient/pat-13616"
+    }
+  },
+  {
+    "resourceType": "MedicationRequest",
+    "id": "mr-0006",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-scm-sfanta-treime"
+    },
+    "status": "active",
+    "intent": "order",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "urn:medvault:document-type",
+            "code": "prescription"
+          }
+        ]
+      }
+    ],
+    "medicationCodeableConcept": {
+      "text": "Levothyroxinum natricum comprimate 50 mcg (Eutirox)",
+      "coding": [
+        {
+          "system": "http://www.whocc.no/atc",
+          "code": "H03AA01",
+          "display": "Levothyroxinum natricum"
+        }
+      ]
+    },
+    "authoredOn": "2026-08-29",
+    "requester": {
+      "display": "Dr. Eftimie Railean"
+    },
+    "dosageInstruction": [
+      {
+        "text": "1 comprimat dimineața, cu 30 min înainte de masă"
+      }
+    ],
+    "dispenseRequest": {
+      "validityPeriod": {
+        "start": "2026-08-29",
+        "end": "2026-09-28"
+      }
+    },
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Medicină internă"
+      },
+      {
+        "url": "urn:medvault:prescription-form",
+        "valueString": "Rețetă compensată (CNAM, e-Rețeta)"
+      },
+      {
+        "url": "urn:medvault:original-document",
+        "valueAttachment": {
+          "contentType": "application/pdf",
+          "language": "ro",
+          "url": "Binary/bin-0024",
+          "title": "Rețetă",
+          "size": 2867,
+          "hash": "aCgTizXqfSnD3hVZphqMxceKfqI="
+        }
+      }
+    ],
+    "reasonCode": [
+      {
+        "text": "Hipotiroidie, neprecizată",
+        "coding": [
+          {
+            "system": "http://hl7.org/fhir/sid/icd-10",
+            "code": "E03.9",
+            "display": "Hipotiroidie, neprecizată"
+          }
+        ]
+      }
+    ],
+    "encounter": {
+      "reference": "Encounter/enc-0007"
+    },
+    "subject": {
+      "reference": "Patient/pat-13616"
     }
   }
 ]

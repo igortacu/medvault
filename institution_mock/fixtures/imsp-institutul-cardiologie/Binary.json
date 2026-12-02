@@ -328,5 +328,203 @@
     "securityContext": {
       "reference": "DocumentReference/doc-0008"
     }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0031",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "DiagnosticReport/dr-0013"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0032",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "MedicationRequest/mr-0011"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0033",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "DocumentReference/doc-0009"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0034",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "DiagnosticReport/dr-0014"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0035",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "DiagnosticReport/dr-0015"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0036",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "MedicationRequest/mr-0012"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0037",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "MedicationRequest/mr-0013"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0038",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "DocumentReference/doc-0010"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0039",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "DiagnosticReport/dr-0016"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0040",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "MedicationRequest/mr-0014"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0041",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "DocumentReference/doc-0011"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0042",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "DiagnosticReport/dr-0017"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0043",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "MedicationRequest/mr-0015"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0044",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "MedicationRequest/mr-0016"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0045",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "DocumentReference/doc-0012"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0046",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "DiagnosticReport/dr-0018"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0047",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "MedicationRequest/mr-0017"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0048",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "DocumentReference/doc-0013"
+    }
   }
 ]

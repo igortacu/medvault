@@ -8,7 +8,7 @@
     "identifier": [
       {
         "system": "urn:medvault:idnp",
-        "value": "2001234567890"
+        "value": "2001234567891"
       },
       {
         "system": "urn:medvault:institution:medpark:mrn",
@@ -38,7 +38,7 @@
     "identifier": [
       {
         "system": "urn:medvault:idnp",
-        "value": "0715591277785"
+        "value": "0715591277789"
       },
       {
         "system": "urn:medvault:institution:medpark:mrn",
@@ -68,7 +68,7 @@
     "identifier": [
       {
         "system": "urn:medvault:idnp",
-        "value": "0357073380867"
+        "value": "0357073380868"
       },
       {
         "system": "urn:medvault:institution:medpark:mrn",
@@ -85,6 +85,36 @@
     ],
     "gender": "female",
     "birthDate": "2002-04-05",
+    "managingOrganization": {
+      "display": "Spitalul Internațional Medpark — Demo"
+    }
+  },
+  {
+    "resourceType": "Patient",
+    "id": "pat-71498",
+    "meta": {
+      "source": "urn:medvault:institution:medpark"
+    },
+    "identifier": [
+      {
+        "system": "urn:medvault:idnp",
+        "value": "2049011020012"
+      },
+      {
+        "system": "urn:medvault:institution:medpark:mrn",
+        "value": "397162"
+      }
+    ],
+    "name": [
+      {
+        "family": "Popa",
+        "given": [
+          "Ion"
+        ]
+      }
+    ],
+    "gender": "male",
+    "birthDate": "1949-11-02",
     "managingOrganization": {
       "display": "Spitalul Internațional Medpark — Demo"
     }
