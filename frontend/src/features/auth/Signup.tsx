@@ -20,6 +20,8 @@ import { PasswordInput } from './PasswordInput.tsx';
 import { PasswordStrength } from './PasswordStrength.tsx';
 import { passwordChecks } from './passwordRules.ts';
 import {
+  cleanIdnpInput,
+  IDNP_LENGTH,
   isoDate,
   normalizeEmail,
   normalizeIdnp,
@@ -238,10 +240,37 @@ function Signup() {
           <Input
             inputMode="numeric"
             autoComplete="off"
-            maxLength={16}
             placeholder="2001234567891"
             leftIcon={<IdCard size={16} />}
+            rightIcon={
+              <span
+                aria-hidden="true"
+                className={`text-xs tabular-nums ${form.idnp.length === IDNP_LENGTH ? 'text-primary-600' : ''}`}
+              >
+                {form.idnp.length}/{IDNP_LENGTH}
+              </span>
+            }
             {...bind('idnp')}
+            onPaste={(e) => {
+              // A pasted number longer than an IDNP is refused, never cut to 13
+              // digits: a truncated number could be someone else's IDNP.
+              const pasted = e.clipboardData
+                .getData('text')
+                .replace(/[\s.-]+/g, '');
+              if (pasted.length > IDNP_LENGTH) {
+                e.preventDefault();
+                setTouched((t) => ({ ...t, idnp: true }));
+                setServerErrors((errors) => ({
+                  ...errors,
+                  idnp: validateIdnp(pasted) ?? undefined,
+                }));
+              }
+            }}
+            onChange={(e) => {
+              const idnp = cleanIdnpInput(e.target.value);
+              setForm((f) => ({ ...f, idnp }));
+              setServerErrors((errors) => ({ ...errors, idnp: undefined }));
+            }}
           />
         </FormField>
 

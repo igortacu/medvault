@@ -1,6 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import i18n from '../../i18n';
 import {
+  cleanIdnpInput,
+  IDNP_LENGTH,
   idnpChecksumOk,
   normalizeEmail,
   normalizePhone,
@@ -25,7 +27,15 @@ describe('validateIdnp', () => {
     expect(validateIdnp('')).toMatch(/enter/i);
     expect(validateIdnp('20012345678a1')).toMatch(/digits/i);
     expect(validateIdnp('123')).toMatch(/13/);
+    expect(validateIdnp('20012345678911')).toMatch(/13/);
     expect(validateIdnp('2001234567890')).toMatch(/valid/i);
+  });
+
+  it('keeps the field to 13 characters without separators', () => {
+    expect(cleanIdnpInput('2001-234 567.891')).toBe('2001234567891');
+    expect(cleanIdnpInput('200123456789123456')).toHaveLength(IDNP_LENGTH);
+    // Letters are kept, so validation can say the IDNP is digits only.
+    expect(validateIdnp(cleanIdnpInput('2001a'))).toMatch(/digits/i);
   });
 
   it('computes the control digit like the backend', () => {
