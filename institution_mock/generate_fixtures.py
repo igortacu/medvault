@@ -50,7 +50,16 @@ OBS_CATEGORY = "http://terminology.hl7.org/CodeSystem/observation-category"
 INTERPRETATION = "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation"
 ENCOUNTER_CLASS = "http://terminology.hl7.org/CodeSystem/v3-ActCode"
 
-SHARED_IDNP = "2001234567890"  # the shared dev IDNP (Maria Rusu), kept from the start
+SHARED_IDNP = "2001234567891"  # the shared dev IDNP (Maria Rusu)
+# The other two demo accounts of the app's dev seed (backend/db/seed_dev.py).
+ION_POPA_IDNP = "2049011020012"
+ELENA_CIOBANU_IDNP = "2065062800135"
+# Control digit of an IDNP: the first 12 digits weighted 7, 3, 1, ... summed mod 10.
+IDNP_WEIGHTS = (7, 3, 1) * 4
+
+
+def idnp_check_digit(first12: str) -> str:
+    return str(sum(int(d) * w for d, w in zip(first12, IDNP_WEIGHTS)) % 10)
 
 # id -> (name, type, city, specialties). Names mirror the app DB catalogue
 # ("— Demo" marks synthetic data).
@@ -204,15 +213,18 @@ class Generator:
         self.fake = Faker("ro_RO")
         self.fake.seed_instance(SEED)
         self.datasets = {inst: Dataset(inst) for inst in INSTITUTIONS}
-        self._idnps = {SHARED_IDNP}
+        self._idnps = {SHARED_IDNP, ION_POPA_IDNP, ELENA_CIOBANU_IDNP}
         self._numbers = Counter()
         self.planted: dict[str, object] = {}
 
     # --- identities -------------------------------------------------------------------
     def idnp(self) -> str:
-        """Random 13 digits, format-checked only (D12), unique in the run."""
+        """Random IDNP with a valid control digit, unique in the run. Draws 13 digits
+        and replaces the last, so the random stream (and every other fixture) is the
+        same as when IDNPs were format-checked only."""
         while True:
             value = self.rng.choice("02") + "".join(self.rng.choice("0123456789") for _ in range(12))
+            value = value[:12] + idnp_check_digit(value[:12])
             if value not in self._idnps:
                 self._idnps.add(value)
                 return value
@@ -1056,7 +1068,24 @@ class Generator:
                                                                      "panels": (1,), "imaging": (("ecg_report", 0),)},
                                visits=2, start=date(2026, 6, 1))
 
-        self.planted["patients"] = {p.key: p for p in (maria, p02, p03, p04, p05, p06, p07, p08, p09, p10)}
+        # P11 Ion Popa and P12 Elena Ciobanu — the app's other demo patients, so every
+        # demo account finds records. Built last, so the patients above stay unchanged.
+        p11 = person("P11", "male", date(1949, 11, 2), ("imsp-scr-t-mosneaga", "imsp-institutul-cardiologie", "medpark"),
+                     ION_POPA_IDNP, "Ion", "Popa")
+        self.outpatient_series(D["imsp-institutul-cardiologie"], p11, {"dx": ["hypertension", "af"],
+                               "meds": {"hypertension": ("enalapril",), "af": ("apixaban", "bisoprolol")},
+                               "panels": (0, 1), "imaging": (("ecg_report", 0),)}, weight=81, height=176, bp=(150, 90))
+        self.outpatient_series(D["imsp-scr-t-mosneaga"], p11, {"dx": ["hypercholesterolaemia"],
+                               "meds": {"hypercholesterolaemia": ("atorvastatin",)}}, visits=3)
+        self.outpatient_series(D["medpark"], p11, {"dx": ["knee_arthrosis"], "meds": {"knee_arthrosis": ("ibuprofen",)}}, visits=2)
+        p12 = person("P12", "female", date(1965, 6, 28), ("imsp-scm-sfanta-treime", "terramed"),
+                     ELENA_CIOBANU_IDNP, "Elena", "Ciobanu")
+        self.outpatient_series(D["imsp-scm-sfanta-treime"], p12, {"dx": ["diabetes2", "hypothyroidism"],
+                               "meds": {"diabetes2": ("metformin",), "hypothyroidism": ("levothyroxine",)}},
+                               weight=60, height=159, bp=(130, 80))
+        self.outpatient_series(D["terramed"], p12, {"dx": ["gastritis"], "meds": {"gastritis": ("omeprazole",)}}, visits=2)
+
+        self.planted["patients"] = {p.key: p for p in (maria, p02, p03, p04, p05, p06, p07, p08, p09, p10, p11, p12)}
 
     # --- output ------------------------------------------------------------------------------------
     def write(self, root: Path):

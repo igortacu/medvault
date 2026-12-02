@@ -20,6 +20,7 @@ import datetime
 import functools
 import hashlib
 import io
+import json
 import os
 import time
 from pathlib import Path
@@ -28,6 +29,7 @@ from uuid import UUID
 import psycopg2
 from argon2 import PasswordHasher
 
+from app.auth import idnp
 from db.seed_documents import catalogue
 from db.synthetic_docs import Patient
 
@@ -39,23 +41,42 @@ PATIENTS = [
     (UUID("10000000-0000-0000-0000-000000000001"), "Maria", "Rusu", "+37369000001", datetime.date(1958, 3, 14), 72.4, 164.0),
     (UUID("10000000-0000-0000-0000-000000000002"), "Ion", "Popa", "+37369000002", datetime.date(1949, 11, 2), 81.0, 176.5),
     (UUID("10000000-0000-0000-0000-000000000003"), "Elena", "Ciobanu", "+37369000003", datetime.date(1965, 6, 28), 60.2, 159.0),
+    # Maria's relative; the mock API has records for him (IDNP 0798727493313).
+    (UUID("10000000-0000-0000-0000-000000000004"), "Martin", "Rusu", "+37369000004", datetime.date(1961, 1, 30), 78.0, 172.0),
     # Ana is the OCR demo patient: demo/ocr holds more of her paper documents to scan.
-    (UUID("10000000-0000-0000-0000-000000000004"), "Ana", "Lungu", "+37369000004", datetime.date(1987, 4, 9), 63.5, 168.0),
-    (UUID("10000000-0000-0000-0000-000000000005"), "Sergiu", "Ceban", "+37369000005", datetime.date(1972, 8, 15), 92.3, 181.0),
+    (UUID("10000000-0000-0000-0000-000000000005"), "Ana", "Lungu", "+37369000005", datetime.date(1987, 4, 9), 63.5, 168.0),
+    (UUID("10000000-0000-0000-0000-000000000006"), "Sergiu", "Ceban", "+37369000006", datetime.date(1972, 8, 15), 92.3, 181.0),
     # Russian-speaking patient: her documents are in Russian.
-    (UUID("10000000-0000-0000-0000-000000000006"), "Olga", "Petrova", "+37369000006", datetime.date(1979, 12, 3), 70.1, 165.5),
-    (UUID("10000000-0000-0000-0000-000000000007"), "Natalia", "Grosu", "+37369000007", datetime.date(1995, 2, 21), 55.0, 162.0),
+    (UUID("10000000-0000-0000-0000-000000000007"), "Olga", "Petrova", "+37369000007", datetime.date(1979, 12, 3), 70.1, 165.5),
+    (UUID("10000000-0000-0000-0000-000000000008"), "Natalia", "Grosu", "+37369000008", datetime.date(1995, 2, 21), 55.0, 162.0),
 ]
 # How each patient's name is printed on their documents.
-PRINTED_NAMES = {UUID("10000000-0000-0000-0000-000000000006"): "Ольга Петрова"}
+PRINTED_NAMES = {UUID("10000000-0000-0000-0000-000000000007"): "Ольга Петрова"}
 # Caregivers: (id, first, last, phone, dob)
 CAREGIVERS = [
     (UUID("20000000-0000-0000-0000-000000000001"), "Andrei", "Rusu", "+37369100001", datetime.date(1985, 1, 20)),
     (UUID("20000000-0000-0000-0000-000000000002"), "Daniela", "Munteanu", "+37369100002", datetime.date(1990, 9, 5)),
 ]
 
-_P1, _P2, _P3, _P4, _P5, _P6, _P7 = (p[0] for p in PATIENTS)
+_P1, _P2, _P3, _P4, _P5, _P6, _P7, _P8 = (p[0] for p in PATIENTS)
 _C1, _C2 = (c[0] for c in CAREGIVERS)
+
+# Every account has an IDNP (migration 0014). The patients' match the institution
+# mock's fixtures (institution_mock/README.md), so connecting a hospital finds their
+# records; the caregivers' are known to no institution.
+IDNPS = {
+    _P1: "2001234567891",  # Maria Rusu
+    _P2: "2049011020012",  # Ion Popa
+    _P3: "2065062800135",  # Elena Ciobanu
+    _P4: "0798727493313",  # Martin Rusu
+    # Known to no institution; Ana's is the one printed on her demo/ocr documents.
+    _P5: "2009876543217",  # Ana Lungu
+    _P6: "2072081500120",  # Sergiu Ceban
+    _P7: "2004567890120",  # Olga Petrova
+    _P8: "2095022100340",  # Natalia Grosu
+    _C1: "2085012000448",  # Andrei Rusu
+    _C2: "2090090500513",  # Daniela Munteanu
+}
 
 # Caregiver links: (id, patient, caregiver_or_None, invited_first, invited_last, invited_phone, status)
 LINKS = [
@@ -63,8 +84,14 @@ LINKS = [
     (UUID("30000000-0000-0000-0000-000000000002"), _P2, _C2, "Daniela", "Munteanu", "+37369100002", "active"),
     # A pending invite (not yet accepted): caregiver_user_id stays NULL until acceptance.
     (UUID("30000000-0000-0000-0000-000000000003"), _P1, None, "Daniela", "Munteanu", "+37369100002", "pending"),
+    # Maria as caregiver.
+    (UUID("30000000-0000-0000-0000-000000000004"), _P2, _P1, "Maria", "Rusu", "+37369000001", "active"),
+    (UUID("30000000-0000-0000-0000-000000000005"), _P3, _P1, "Maria", "Rusu", "+37369000001", "active"),
+    (UUID("30000000-0000-0000-0000-000000000006"), _P4, _P1, "Maria", "Rusu", "+37369000001", "active"),
+    # A past caregiver of Maria, revoked by her: her list shows active, pending and revoked.
+    (UUID("30000000-0000-0000-0000-000000000007"), _P1, _P3, "Elena", "Ciobanu", "+37369000003", "revoked"),
     # Daniela also looks after Olga (analyses + prescriptions).
-    (UUID("30000000-0000-0000-0000-000000000004"), _P6, _C2, "Daniela", "Munteanu", "+37369100002", "active"),
+    (UUID("30000000-0000-0000-0000-000000000008"), _P7, _C2, "Daniela", "Munteanu", "+37369100002", "active"),
 ]
 
 # Per-link permissions: link_id -> [(category, can_view, can_view_original, can_export, can_upload)]
@@ -74,31 +101,71 @@ PERMISSIONS = {
         ("analyses", True, True, False, False),
         ("certificates", True, False, False, False),
         ("patient_info", True, False, False, True),  # may update Maria's measurement
+        ("other_med_info", True, False, False, True),  # uploaded Maria's allergy record
     ],
     LINKS[1][0]: [
         ("prescriptions", True, False, False, False),
     ],
+    # Ion -> Maria: every category, with most actions.
     LINKS[3][0]: [
+        ("diagnoses", True, True, False, False),
+        ("certificates", True, True, True, False),
+        ("analyses", True, True, True, True),
+        ("prescriptions", True, True, True, True),
+        ("patient_info", True, False, False, True),
+        ("other_med_info", True, False, False, False),
+    ],
+    # Elena -> Maria: analyses, view only.
+    LINKS[4][0]: [
+        ("analyses", True, False, False, False),
+    ],
+    # Martin -> Maria: medium access.
+    LINKS[5][0]: [
+        ("diagnoses", True, True, False, False),
+        ("analyses", True, True, False, False),
+        ("prescriptions", True, False, False, False),
+        ("patient_info", True, False, False, False),
+    ],
+    # Olga -> Daniela.
+    LINKS[7][0]: [
         ("analyses", True, True, False, False),
         ("prescriptions", True, True, False, True),
     ],
 }
 
+# Fixture patient ids in the mock API (institution_mock/fixtures/<institution>/Patient.json).
+MOCK_REFS = {
+    "maria": {
+        "imsp-scr-t-mosneaga": "Patient/pat-41128",
+        "medpark": "Patient/pat-20214",
+        "imsp-institutul-cardiologie": "Patient/pat-26265",
+    },
+    "martin": {
+        "imsp-institutul-cardiologie": "Patient/pat-36348",
+        "imsp-scm-balti": "Patient/pat-16721",
+    },
+}
+# Refs written by earlier versions of this seed that match no mock patient.
+_STALE_REFS = ["Patient/pat-001", "Patient/pat-101"]
+
 SCOPES = ["patient/Patient.read", "patient/Observation.read", "offline_access"]
 
 # Connections: (id, patient, institution external_id, origin, status, fhir_patient_ref)
 CONNECTIONS = [
-    (UUID("40000000-0000-0000-0000-000000000001"), _P1, "imsp-scr-t-mosneaga", "auto_public", "active", "Patient/pat-001"),
-    (UUID("40000000-0000-0000-0000-000000000002"), _P1, "medpark", "user_added", "active", "Patient/pat-101"),
-    (UUID("40000000-0000-0000-0000-000000000003"), _P1, "imsp-institutul-cardiologie", "auto_public", "revoked", "Patient/pat-001"),
+    (UUID("40000000-0000-0000-0000-000000000001"), _P1, "imsp-scr-t-mosneaga", "auto_public", "active", MOCK_REFS["maria"]["imsp-scr-t-mosneaga"]),
+    (UUID("40000000-0000-0000-0000-000000000002"), _P1, "medpark", "user_added", "active", MOCK_REFS["maria"]["medpark"]),
+    (UUID("40000000-0000-0000-0000-000000000003"), _P1, "imsp-institutul-cardiologie", "auto_public", "revoked", MOCK_REFS["maria"]["imsp-institutul-cardiologie"]),
+    # Ion has no record in the mock API; this ref is a placeholder.
     (UUID("40000000-0000-0000-0000-000000000004"), _P2, "imsp-scr-t-mosneaga", "auto_public", "active", "Patient/pat-001"),
     (UUID("40000000-0000-0000-0000-000000000005"), _P3, "medpark", "user_added", "no_match", None),
+    (UUID("40000000-0000-0000-0000-000000000006"), _P4, "imsp-institutul-cardiologie", "auto_public", "active", MOCK_REFS["martin"]["imsp-institutul-cardiologie"]),
+    (UUID("40000000-0000-0000-0000-000000000007"), _P4, "imsp-scm-balti", "auto_public", "active", MOCK_REFS["martin"]["imsp-scm-balti"]),
 ]
 
-# Self-uploaded documents (db/seed_documents.py): several per patient, each with its
-# own synthetic original — text PDFs, scanned PDFs, and phone photos of prescriptions
-# and pharmacy receipts.
-DOCUMENTS = catalogue(_P1, _P2, _P3, _P4, _P5, _P6, _P7, _C1)
+# Self-uploaded documents (db/seed_documents.py): the Maria showcase documents plus
+# several per OCR-demo patient, each with its own synthetic original — text PDFs,
+# scanned PDFs, and phone photos of prescriptions and pharmacy receipts.
+DOCUMENTS = catalogue(_P1, _P2, _P3, _P4, _P5, _P6, _P7, _P8, _C1)
 
 
 DOCUMENTS_BUCKET = "medvault-documents"
@@ -170,6 +237,16 @@ def seed_users_and_profiles(cur, ph: PasswordHasher) -> None:
             """,
             (str(uid), first, last, phone, demo_email(first, last), dob, pw_hash),
         )
+        # Accounts seeded before 0014 get their IDNP once; a set IDNP never changes.
+        ciphertext, key_version = idnp.encrypt(IDNPS[uid])
+        cur.execute(
+            """
+            UPDATE medvault.users
+            SET idnp_ciphertext = %s, idnp_key_version = %s, idnp_hash = %s
+            WHERE id = %s AND idnp_hash IS NULL
+            """,
+            (ciphertext, key_version, idnp.lookup_hash(IDNPS[uid]), str(uid)),
+        )
 
     for uid, _f, _l, _p, _d, weight, height in PATIENTS:
         cur.execute(
@@ -184,21 +261,31 @@ def seed_users_and_profiles(cur, ph: PasswordHasher) -> None:
 
 
 def seed_caregivers(cur) -> None:
+    now = datetime.datetime.now(datetime.timezone.utc)
     for lid, patient, caregiver, inv_first, inv_last, inv_phone, status in LINKS:
-        responded = "now()" if status == "active" else "NULL"
+        revoked = status == "revoked"
+        # A revoked link was accepted earlier, then revoked by the patient.
+        invited_at = now - datetime.timedelta(days=120) if revoked else now
+        responded_at = (
+            now - datetime.timedelta(days=118) if revoked
+            else now if status == "active" else None
+        )
         cur.execute(
-            f"""
+            """
             INSERT INTO medvault.caregiver_links
               (id, patient_user_id, caregiver_user_id,
                invited_first_name, invited_last_name, invited_phone_e164,
-               status, responded_at)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, {responded})
+               status, invited_at, responded_at, revoked_at, revoked_by_user_id)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             ON CONFLICT (id) DO NOTHING
             """,
             (
                 str(lid), str(patient),
                 str(caregiver) if caregiver else None,
                 inv_first, inv_last, inv_phone, status,
+                invited_at, responded_at,
+                now - datetime.timedelta(days=30) if revoked else None,
+                str(patient) if revoked else None,
             ),
         )
 
@@ -235,7 +322,9 @@ def seed_connections(cur) -> None:
                refresh_token_ciphertext, token_key_version, connected_at,
                last_fetched_at, revoked_at, revoked_by_user_id, failure_reason)
             VALUES (%s, %s, %s, %s, %s, 'v1', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-            ON CONFLICT (id) DO NOTHING
+            ON CONFLICT (id) DO UPDATE
+              SET fhir_patient_ref = EXCLUDED.fhir_patient_ref
+              WHERE medvault.institution_connections.fhir_patient_ref = ANY(%s)
             """,
             (
                 str(cid), str(patient), str(inst[ext]), origin, status,
@@ -252,6 +341,7 @@ def seed_connections(cur) -> None:
                 now if revoked else None,                 # revoked_at
                 str(patient) if revoked else None,        # revoked_by_user_id
                 "no_match" if status == "no_match" else None,
+                _STALE_REFS,  # earlier seeds' refs get the mock patient id
             ),
         )
 
@@ -341,13 +431,12 @@ def seed_exports(cur) -> None:
 
 
 def seed_audit(cur) -> None:
-    # audit_logs.id is GENERATED ALWAYS; guard on a seed marker so re-runs don't duplicate.
-    cur.execute("SELECT count(*) FROM medvault.audit_logs WHERE metadata->>'seed' = 'true'")
-    if cur.fetchone()[0]:
-        return
+    # audit_logs.id is GENERATED ALWAYS, so ON CONFLICT can't help. The first three
+    # entries predate per-entry keys and share one marker; later ones carry a
+    # `seed_key` each, so new entries also reach databases seeded before them.
     cur.execute("SELECT external_id, id FROM medvault.institutions")
     inst = {ext: iid for ext, iid in cur.fetchall()}
-    entries = [
+    legacy = [
         ("connection.created", str(_P1), str(_P1), "institution_connection",
          "40000000-0000-0000-0000-000000000001", str(inst["imsp-scr-t-mosneaga"]), "success"),
         ("connection.revoked", str(_P1), str(_P1), "institution_connection",
@@ -355,16 +444,43 @@ def seed_audit(cur) -> None:
         ("document.viewed", str(_C1), str(_P1), "document",
          "50000000-0000-0000-0000-000000000002", None, "success"),
     ]
-    for action, actor, subject, rtype, rid, iid, outcome in entries:
+    # (seed_key, action, actor, subject, resource_type, resource_id, institution, outcome)
+    keyed = [
+        ("maria-caregiver-accept-ion", "caregiver_accept", str(_P1), str(_P2), "caregiver_link",
+         str(LINKS[3][0]), None, "success"),
+        ("maria-vault-switch-ion", "vault_switch", str(_P1), str(_P2), None, None, None, "success"),
+        ("maria-upload-ion-urinalysis", "upload_document", str(_P1), str(_P2), "document",
+         "50000000-0000-0000-0000-000000000011", None, "success"),
+        ("maria-view-ion-original", "view_original_document", str(_P1), str(_P2), "document",
+         "50000000-0000-0000-0000-000000000010", None, "success"),
+        ("andrei-upload-maria-allergy", "upload_document", str(_C1), str(_P1), "document",
+         "50000000-0000-0000-0000-000000000007", None, "success"),
+        ("maria-revoke-elena", "revoke_access", str(_P1), str(_P1), "caregiver_link",
+         str(LINKS[6][0]), None, "success"),
+    ]
+
+    insert = """
+        INSERT INTO medvault.audit_logs
+          (actor_user_id, subject_patient_id, action, resource_type, resource_id,
+           institution_id, outcome, metadata)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s::jsonb)
+    """
+    cur.execute(
+        "SELECT count(*) FROM medvault.audit_logs "
+        "WHERE metadata->>'seed' = 'true' AND NOT metadata ? 'seed_key'"
+    )
+    if not cur.fetchone()[0]:
+        for action, actor, subject, rtype, rid, iid, outcome in legacy:
+            cur.execute(insert, (actor, subject, action, rtype, rid, iid, outcome, '{"seed": true}'))
+
+    for key, action, actor, subject, rtype, rid, iid, outcome in keyed:
         cur.execute(
-            """
-            INSERT INTO medvault.audit_logs
-              (actor_user_id, subject_patient_id, action, resource_type, resource_id,
-               institution_id, outcome, metadata)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, '{"seed": true}'::jsonb)
-            """,
-            (actor, subject, action, rtype, rid, iid, outcome),
+            "SELECT 1 FROM medvault.audit_logs WHERE metadata->>'seed_key' = %s", (key,)
         )
+        if cur.fetchone():
+            continue
+        metadata = json.dumps({"seed": True, "seed_key": key})
+        cur.execute(insert, (actor, subject, action, rtype, rid, iid, outcome, metadata))
 
 
 def main() -> None:
@@ -393,7 +509,9 @@ def main() -> None:
         print(f"  {table:<22} {n}")
     print(f"  {'document files':<22} {upload_document_files()}")
     print(f"  demo password for every account: {DEV_PASSWORD}")
-    print("  patients:  +37369000001..7   caregivers: +37369100001..2")
+    print("  patients:  +37369000001..8   caregivers: +37369100001..2")
+    print("  showcase:  Maria Rusu (+37369000001) cares for Ion, Elena and Martin")
+    print("  OCR demo:  Ana Lungu (+37369000005), files in demo/ocr")
 
 
 if __name__ == "__main__":

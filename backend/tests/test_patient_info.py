@@ -66,7 +66,7 @@ class GetPatientInfoTests(unittest.IsolatedAsyncioTestCase):
         db = FakeDB(basics=BASICS, profile=make_profile())
 
         resp = await patient_info.get_patient_info(
-            patient_id=None, ctx=SimpleNamespace(user_id=str(PATIENT_ID), db=db)
+            ctx=SimpleNamespace(user_id=str(PATIENT_ID), db=db)
         )
 
         self.assertEqual(resp.first_name, "Maria")
@@ -80,7 +80,7 @@ class GetPatientInfoTests(unittest.IsolatedAsyncioTestCase):
         db = FakeDB(basics=BASICS, profile=None)
 
         resp = await patient_info.get_patient_info(
-            patient_id=None, ctx=SimpleNamespace(user_id=str(PATIENT_ID), db=db)
+            ctx=SimpleNamespace(user_id=str(PATIENT_ID), db=db)
         )
 
         self.assertIsNone(resp.weight_kg)
@@ -92,7 +92,7 @@ class GetPatientInfoTests(unittest.IsolatedAsyncioTestCase):
 
         with self.assertRaises(HTTPException) as raised:
             await patient_info.get_patient_info(
-                patient_id=PATIENT_ID, ctx=SimpleNamespace(user_id=str(CAREGIVER_ID), db=db)
+                 ctx=SimpleNamespace(user_id=str(CAREGIVER_ID), db=db, acting_patient_id=str(PATIENT_ID))
             )
 
         self.assertEqual(raised.exception.status_code, 403)
@@ -106,7 +106,6 @@ class UpdatePatientInfoTests(unittest.IsolatedAsyncioTestCase):
 
         resp = await patient_info.update_patient_info(
             body=MeasurementUpdate(weight_kg=80.0),
-            patient_id=None,
             ctx=SimpleNamespace(user_id=str(PATIENT_ID), db=db),
         )
 
@@ -120,7 +119,6 @@ class UpdatePatientInfoTests(unittest.IsolatedAsyncioTestCase):
 
         resp = await patient_info.update_patient_info(
             body=MeasurementUpdate(weight_kg=65.0, height_cm=168.0),
-            patient_id=None,
             ctx=SimpleNamespace(user_id=str(PATIENT_ID), db=db),
         )
 
@@ -134,7 +132,6 @@ class UpdatePatientInfoTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(HTTPException) as raised:
             await patient_info.update_patient_info(
                 body=MeasurementUpdate(),
-                patient_id=None,
                 ctx=SimpleNamespace(user_id=str(PATIENT_ID), db=db),
             )
         self.assertEqual(raised.exception.status_code, 422)
@@ -145,7 +142,6 @@ class UpdatePatientInfoTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(HTTPException) as raised:
             await patient_info.update_patient_info(
                 body=MeasurementUpdate(weight_kg=900.0),
-                patient_id=None,
                 ctx=SimpleNamespace(user_id=str(PATIENT_ID), db=db),
             )
         self.assertEqual(raised.exception.status_code, 422)
@@ -156,8 +152,8 @@ class UpdatePatientInfoTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(HTTPException) as raised:
             await patient_info.update_patient_info(
                 body=MeasurementUpdate(weight_kg=70.0),
-                patient_id=PATIENT_ID,
-                ctx=SimpleNamespace(user_id=str(CAREGIVER_ID), db=db),
+                
+                ctx=SimpleNamespace(user_id=str(CAREGIVER_ID), db=db, acting_patient_id=str(PATIENT_ID)),
             )
 
         self.assertEqual(raised.exception.status_code, 403)
@@ -169,8 +165,8 @@ class UpdatePatientInfoTests(unittest.IsolatedAsyncioTestCase):
 
         resp = await patient_info.update_patient_info(
             body=MeasurementUpdate(height_cm=175.0),
-            patient_id=PATIENT_ID,
-            ctx=SimpleNamespace(user_id=str(CAREGIVER_ID), db=db),
+            
+            ctx=SimpleNamespace(user_id=str(CAREGIVER_ID), db=db, acting_patient_id=str(PATIENT_ID)),
         )
 
         self.assertEqual(resp.height_cm, 175.0)

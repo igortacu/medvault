@@ -339,5 +339,82 @@
     "securityContext": {
       "reference": "DocumentReference/doc-0014"
     }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0032",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-scr-t-mosneaga"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "MedicationRequest/mr-0009"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0033",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-scr-t-mosneaga"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "DocumentReference/doc-0015"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0034",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-scr-t-mosneaga"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "DiagnosticReport/dr-0010"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0035",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-scr-t-mosneaga"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "MedicationRequest/mr-0010"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0036",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-scr-t-mosneaga"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "DocumentReference/doc-0016"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0037",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-scr-t-mosneaga"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "DiagnosticReport/dr-0011"
+    }
+  },
+  {
+    "resourceType": "Binary",
+    "id": "bin-0038",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-scr-t-mosneaga"
+    },
+    "contentType": "application/pdf",
+    "securityContext": {
+      "reference": "MedicationRequest/mr-0011"
+    }
   }
 ]

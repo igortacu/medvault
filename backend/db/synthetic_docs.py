@@ -95,7 +95,8 @@ class Patient:
 
 @dataclass
 class DocSpec:
-    """What a document says. `kind` picks the template (see TEMPLATES)."""
+    """What a document says. `kind` picks the template (see TEMPLATES): a document
+    type, or "receipt" for a pharmacy receipt (filed as a medication record)."""
     kind: str
     patient: Patient
     issued: date
@@ -312,6 +313,10 @@ def _certificate(spec: DocSpec, page: Page) -> None:
             f"Perioada: {spec.data['from']} – {spec.data['to']}",
             "Regim: ambulatoriu.",
         ])
+    elif kind == "health_certificate":
+        _header(page, spec, "CERTIFICAT DE SĂNĂTATE", spec.data.get("purpose", "Pentru uz personal"))
+        _patient_block(page, spec)
+        _paragraphs(page, spec.data["body"])
     else:  # medical_examination_certificate
         if ro:
             _header(page, spec, "CERTIFICAT MEDICAL", spec.data.get("purpose", "Pentru prezentare la locul de muncă"))
@@ -329,6 +334,8 @@ def _narrative(spec: DocSpec, page: Page) -> None:
         "referral": "BILET DE TRIMITERE",
         "ecg_report": "ELECTROCARDIOGRAMĂ — CONCLUZIE",
         "ultrasound_report": "ECOGRAFIE — RAPORT",
+        "allergy_record": "FIȘĂ DE ALERGII",
+        "medication_record": "FIȘĂ DE TRATAMENT MEDICAMENTOS",
     }
     _header(page, spec, titles[spec.kind], spec.specialty)
     _patient_block(page, spec)
@@ -337,19 +344,19 @@ def _narrative(spec: DocSpec, page: Page) -> None:
 
 TEMPLATES = {
     "blood_test": _lab, "biochemistry_report": _lab, "urinalysis": _lab,
-    "prescription": _prescription, "medication_record": _receipt,
+    "prescription": _prescription, "receipt": _receipt, "medication_record": _narrative,
     "vaccination_certificate": _certificate, "illness_certificate": _certificate,
-    "medical_examination_certificate": _certificate,
+    "medical_examination_certificate": _certificate, "health_certificate": _certificate,
     "diagnosis_record": _narrative, "consultation_report": _narrative,
     "discharge_summary": _narrative, "referral": _narrative,
-    "ecg_report": _narrative, "ultrasound_report": _narrative,
+    "ecg_report": _narrative, "ultrasound_report": _narrative, "allergy_record": _narrative,
 }
 
 
 def layout(spec: DocSpec) -> Page:
     page = Page()
     TEMPLATES[spec.kind](spec, page)
-    if spec.kind != "medication_record":
+    if spec.kind != "receipt":
         _footer(page, spec)
     return page
 

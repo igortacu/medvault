@@ -15,7 +15,7 @@ import { ApiError } from './errors';
 
 const BASE_URL: string =
   (import.meta as unknown as { env?: Record<string, string> }).env
-    ?.VITE_API_BASE_URL || '/api';
+    ?.VITE_API_BASE_URL || '/api/v1';
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(`${BASE_URL}${path}`, {
@@ -51,12 +51,9 @@ interface BackendCaredPatientItem {
   status: CaregiverLinkStatus;
   since?: string | null;
   permissions: BackendPermissionItem[];
-}
-
-interface BackendPatientBasics {
-  first_name: string | null;
-  last_name: string | null;
-  date_of_birth: string | null;
+  first_name?: string | null;
+  last_name?: string | null;
+  date_of_birth?: string | null;
 }
 
 const ALL_CATEGORIES: DataCategory[] = [
@@ -86,23 +83,50 @@ async function getCaregiver(linkId: string): Promise<Caregiver> {
   return toCaregiver(link);
 }
 
-// /caregivers/patients has no names, so read each patient's basics (a
-// caregiver may read them, see migration 0008). The phone isn't exposed.
-async function toCareRecipient(
-  item: BackendCaredPatientItem
-): Promise<CareRecipient> {
-  const basics = await request<BackendPatientBasics>(
-    `/patient-info?patient_id=${encodeURIComponent(item.patient_user_id)}`
-  ).catch(() => null);
+// /caregivers/patients carries each patient's name and birth date (when they
+// share patient_info, see migration 0008). The phone isn't exposed.
+function toCareRecipient(item: BackendCaredPatientItem): CareRecipient {
   return {
     linkId: item.link_id,
     patientId: item.patient_user_id,
-    name: `${basics?.first_name ?? ''} ${basics?.last_name ?? ''}`.trim(),
+    name: `${item.first_name ?? ''} ${item.last_name ?? ''}`.trim(),
     phone: '',
-    birthDate: basics?.date_of_birth ?? undefined,
+    birthDate: item.date_of_birth ?? undefined,
     since: item.since ?? '',
     status: item.status,
     permissions: toCaregiverPermissions(item.link_id, item.permissions),
+  };
+}
+
+// Invites addressed to my phone (GET /caregivers/invites, migration 0015):
+// not links of mine yet, so /caregivers/patients cannot list them.
+interface BackendPendingInvite {
+  link_id: string;
+  patient_user_id: string;
+  patient_first_name: string;
+  patient_last_name: string;
+  invited_at?: string | null;
+  categories: DataCategory[];
+}
+
+function toPendingRecipient(invite: BackendPendingInvite): CareRecipient {
+  return {
+    linkId: invite.link_id,
+    patientId: invite.patient_user_id,
+    name: `${invite.patient_first_name} ${invite.patient_last_name}`.trim(),
+    phone: '',
+    since: invite.invited_at ?? '',
+    status: 'pending',
+    permissions: toCaregiverPermissions(
+      invite.link_id,
+      invite.categories.map((category) => ({
+        category,
+        can_view: true,
+        can_view_original: false,
+        can_export: false,
+        can_upload: false,
+      }))
+    ),
   };
 }
 
@@ -114,25 +138,32 @@ const caregiverService: CaregiverService = {
     return links.map(toCaregiver);
   },
 
+  // People I care for (active) plus the invites still waiting for my answer.
   async getUsersICareFor() {
-    const items = await request<BackendCaredPatientItem[]>(
-      '/caregivers/patients'
-    );
-    return Promise.all(items.map(toCareRecipient));
+    const [items, invites] = await Promise.all([
+      request<BackendCaredPatientItem[]>('/caregivers/patients'),
+      request<BackendPendingInvite[]>('/caregivers/invites'),
+    ]);
+    return [...invites.map(toPendingRecipient), ...items.map(toCareRecipient)];
   },
 
-  async findUserByPhone(phone) {
-    return request(`/users/lookup?phone=${encodeURIComponent(phone)}`);
-  },
-
+  // The invite names the person; what they may see is set on the new link.
   async inviteCaregiver(request_) {
-    return request(`/patients/${request_.patientId}/caregivers`, {
+    const link = await request<{ id: string }>('/caregivers/invite', {
       method: 'POST',
       body: JSON.stringify({
-        caregiver_user_id: request_.caregiverUserId,
-        permissions: request_.permissions,
+        first_name: request_.firstName,
+        last_name: request_.lastName,
+        phone: request_.phone,
       }),
     });
+    if (request_.permissions.length > 0) {
+      await caregiverService.updateCaregiverPermissions({
+        linkId: link.id,
+        permissions: request_.permissions,
+      });
+    }
+    return getCaregiver(link.id);
   },
 
   // The UI grants view access per category; send every category so the

@@ -11,7 +11,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends
 
-from app.auth.dependencies import RequestContext, get_request_context
+from app.auth.dependencies import RequestContext, get_request_context, vault_patient_id
 from app.documents.categories import (
     CategoryListItem,
     CategoryListResponse,
@@ -32,7 +32,6 @@ FORBIDDEN_MESSAGE = forbidden_message(LABEL)
     response_model_exclude_none=True,
 )
 async def list_other_med_info(
-    patient_id: UUID | None = None,
     source: str | None = None,
     date: date | None = None,
     specialty: str | None = None,
@@ -42,7 +41,7 @@ async def list_other_med_info(
         ctx,
         category=CATEGORY,
         label=LABEL,
-        patient_id=patient_id,
+        patient_id=vault_patient_id(ctx),
         source=source,
         document_date=date,
         specialty=specialty,

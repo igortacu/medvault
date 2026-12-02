@@ -1,7 +1,7 @@
 """Data export endpoints (Story 2.9).
 
-POST   /patients/{patient_id}/exports   request an export (202; generated in the background)
-GET    /patients/{patient_id}/exports   recent exports, newest first (poll while processing)
+POST   /exports                         request an export (202; generated in the background)
+GET    /exports                         recent exports, newest first (poll while processing)
 GET    /exports/{export_id}/file        download a ready export within its 30-minute window
 
 The file is streamed through the backend rather than via a signed storage URL, so the
@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select, text
 
 from app.audit.logger import write_audit_log
-from app.auth.dependencies import RequestContext, get_request_context
+from app.auth.dependencies import RequestContext, get_request_context, vault_patient_id
 from app.exports import render, service
 from app.models.export import DataExport
 from app.security import rate_limit
@@ -117,17 +117,18 @@ async def _can_export(ctx: RequestContext, patient_id: UUID, categories: list[st
 
 
 @router.post(
-    "/patients/{patient_id}/exports",
+    "/exports",
     response_model=ExportResponse,
     status_code=status.HTTP_202_ACCEPTED,
     dependencies=[Depends(limit_export)],
 )
 async def request_export(
-    patient_id: UUID,
     body: ExportRequest,
     background: BackgroundTasks,
     ctx: RequestContext = Depends(get_request_context),
 ) -> ExportResponse:
+    # The vault in the session: the caller's own, or the patient they switched to.
+    patient_id = vault_patient_id(ctx)
     if body.scope_ref is not None and len(body.categories) != 1:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -180,11 +181,11 @@ async def request_export(
     return response
 
 
-@router.get("/patients/{patient_id}/exports", response_model=list[ExportResponse])
+@router.get("/exports", response_model=list[ExportResponse])
 async def list_exports(
-    patient_id: UUID,
     ctx: RequestContext = Depends(get_request_context),
 ) -> list[ExportResponse]:
+    patient_id = vault_patient_id(ctx)
     # Deleting expired files here too keeps storage clean even between cleanup runs.
     await service.cleanup(ctx.db)
     await service.rebind(ctx)

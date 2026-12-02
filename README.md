@@ -32,7 +32,7 @@ with a sample file behind each demo document.
 All three are safe to repeat.
 
 **Demo accounts** (see [backend/db/README.md](backend/db/README.md)): phone
-`+37369000001` (also `…02` to `…07`, and caregivers `+37369100001`, `…02`),
+`+37369000001` (also `…02` to `…08`, and caregivers `+37369100001`, `…02`),
 password `Parola123!`. Each patient has several documents with real originals
 (PDFs, scans, photos of prescriptions and pharmacy receipts).
 
@@ -45,7 +45,7 @@ in [demo/ocr](demo/ocr/README.md); the engine choice is backed by
 **Sign-in codes** are emailed to the account's address. In Docker every email lands in
 Mailpit, http://localhost:8025 (demo accounts use `first.last@example.com`). Running the
 backend without Docker, `EMAIL_PROVIDER=mock` keeps them in Redis instead, readable at
-http://localhost:8000/dev/email/maria.rusu@example.com (put in the address you used).
+http://localhost:8000/api/v1/dev/email/maria.rusu@example.com (put in the address you used).
 
 Useful commands:
 

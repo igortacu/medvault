@@ -80,7 +80,7 @@
         "url": "Binary/bin-0001",
         "title": "Examen biochimic al sângelui",
         "size": 4441,
-        "hash": "KmLC2WzI3CgOnwcTt1iPrkPVKb0="
+        "hash": "i85yN5lia3xc6Kl4wOCIs29Lm90="
       }
     ]
   },
@@ -131,7 +131,7 @@
         "url": "Binary/bin-0005",
         "title": "Electrocardiogramă de repaus",
         "size": 2551,
-        "hash": "QP2sLeIk9zLoMkI5UVz+AzPckLk="
+        "hash": "ojefIJ5R/J6k1+VrgR+C9m0T7SU="
       }
     ]
   },
@@ -200,7 +200,7 @@
         "url": "Binary/bin-0006",
         "title": "Coagulogramă (hemostază)",
         "size": 3498,
-        "hash": "RtxEumq885gABilqih7nOdEGJT8="
+        "hash": "leWuR6h3PORXpjuuhhI0kggneKU="
       }
     ]
   },
@@ -251,7 +251,7 @@
         "url": "Binary/bin-0009",
         "title": "Ecocardiografie transtoracică",
         "size": 2567,
-        "hash": "VmtF4naclql+CJ8dWUNGd6rWnHM="
+        "hash": "GIbuI5xrgCuw2VJkXnjwlt9aZn0="
       }
     ]
   },
@@ -320,7 +320,7 @@
         "url": "Binary/bin-0010",
         "title": "Hemoleucogramă completă",
         "size": 3424,
-        "hash": "B+xV6zt2h3ejO/HDZg8qGJn1Jgo="
+        "hash": "/Sw1Ld4jV5JB1RgiVU1Bhu3TMAk="
       }
     ]
   },
@@ -390,7 +390,7 @@
         "url": "Binary/bin-0016",
         "title": "Hemoleucogramă completă",
         "size": 3830,
-        "hash": "DWS8Rt+IrDpiy1MnMh51JlJsSUw="
+        "hash": "Gyra3FW1TE4IvqndEHjmzS9fymM="
       }
     ]
   },
@@ -441,7 +441,7 @@
         "url": "Binary/bin-0020",
         "title": "Electrocardiogramă de repaus",
         "size": 2600,
-        "hash": "I/V009+UOQaiT3RWN5Yso9q0TtA="
+        "hash": "t2AQ9g8F8VR+HEvHTMWEKyAFyGY="
       }
     ]
   },
@@ -510,7 +510,7 @@
         "url": "Binary/bin-0021",
         "title": "Coagulogramă (hemostază)",
         "size": 3417,
-        "hash": "6q6UpNbRzu2h/ak8FE9ey/NFflI="
+        "hash": "C8I4ewLYQrsnFz9KZokIJFa5ocI="
       }
     ]
   },
@@ -561,7 +561,7 @@
         "url": "Binary/bin-0024",
         "title": "Ecocardiografie transtoracică",
         "size": 2581,
-        "hash": "uOPVYVT+VoQfRkTVxF2Y3VS6QzI="
+        "hash": "PiTYqVXuwjPCHf14lK+aZmX8i04="
       }
     ]
   },
@@ -634,7 +634,7 @@
         "url": "Binary/bin-0025",
         "title": "Examen biochimic al sângelui",
         "size": 3753,
-        "hash": "kHzkakCjA7N9guY/U0lXf7KMnZU="
+        "hash": "g1J2kjFupPCCpNSjuLhrM4sYHE8="
       }
     ]
   },
@@ -685,7 +685,7 @@
         "url": "Binary/bin-0027",
         "title": "Electrocardiogramă de repaus",
         "size": 2586,
-        "hash": "paNY5WKFJbcBDDshOLGBqjv10l8="
+        "hash": "93wsCYNFK8pQhMp7a97PfE608ew="
       }
     ]
   },
@@ -754,7 +754,419 @@
         "url": "Binary/bin-0028",
         "title": "Examen biochimic al sângelui",
         "size": 3425,
-        "hash": "GsvDuqRfJwa4J3sZ+e2uDP17Lwk="
+        "hash": "PDYvyA3oA3EGbXWRcZ9zlLGC/FY="
+      }
+    ]
+  },
+  {
+    "resourceType": "DiagnosticReport",
+    "id": "dr-0013",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "status": "final",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "urn:medvault:document-type",
+            "code": "blood_test"
+          },
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+            "code": "LAB"
+          }
+        ]
+      }
+    ],
+    "code": {
+      "text": "Hemoleucogramă completă"
+    },
+    "effectiveDateTime": "2025-10-30T08:40:00Z",
+    "issued": "2025-10-30T14:00:00Z",
+    "performer": [
+      {
+        "display": "Dr. Viorela Moraru"
+      }
+    ],
+    "result": [
+      {
+        "reference": "Observation/obs-0045",
+        "display": "Hemoglobină"
+      },
+      {
+        "reference": "Observation/obs-0046",
+        "display": "Leucocite"
+      },
+      {
+        "reference": "Observation/obs-0047",
+        "display": "Eritrocite"
+      },
+      {
+        "reference": "Observation/obs-0048",
+        "display": "Trombocite"
+      },
+      {
+        "reference": "Observation/obs-0049",
+        "display": "Hematocrit"
+      }
+    ],
+    "conclusion": "Valori în afara intervalului de referință: Trombocite (H). Se recomandă consultația medicului curant.",
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Medicină de laborator"
+      }
+    ],
+    "encounter": {
+      "reference": "Encounter/enc-0009"
+    },
+    "subject": {
+      "reference": "Patient/pat-31094"
+    },
+    "presentedForm": [
+      {
+        "contentType": "application/pdf",
+        "language": "ro",
+        "url": "Binary/bin-0031",
+        "title": "Hemoleucogramă completă",
+        "size": 3980,
+        "hash": "93ZCi/6FWYXyhTkxaPQwyj16xA0="
+      }
+    ]
+  },
+  {
+    "resourceType": "DiagnosticReport",
+    "id": "dr-0014",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "status": "final",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "urn:medvault:document-type",
+            "code": "ecg_report"
+          }
+        ]
+      }
+    ],
+    "code": {
+      "text": "Electrocardiogramă de repaus"
+    },
+    "effectiveDateTime": "2025-10-30T11:30:00Z",
+    "issued": "2025-10-30T12:30:00Z",
+    "performer": [
+      {
+        "display": "Dr. Rica Popa"
+      }
+    ],
+    "conclusion": "Ritm sinusal, FCC 72/min. Axa electrică normală. Fără modificări ischemice acute.",
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Cardiologie"
+      }
+    ],
+    "encounter": {
+      "reference": "Encounter/enc-0009"
+    },
+    "subject": {
+      "reference": "Patient/pat-31094"
+    },
+    "presentedForm": [
+      {
+        "contentType": "application/pdf",
+        "language": "ro",
+        "url": "Binary/bin-0034",
+        "title": "Electrocardiogramă de repaus",
+        "size": 2580,
+        "hash": "MZwdMe2iar8lHYRGBVKHzjcBOQo="
+      }
+    ]
+  },
+  {
+    "resourceType": "DiagnosticReport",
+    "id": "dr-0015",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "status": "final",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "urn:medvault:document-type",
+            "code": "biochemistry_report"
+          },
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+            "code": "LAB"
+          }
+        ]
+      }
+    ],
+    "code": {
+      "text": "Examen biochimic al sângelui"
+    },
+    "effectiveDateTime": "2025-12-13T08:05:00Z",
+    "issued": "2025-12-13T14:00:00Z",
+    "performer": [
+      {
+        "display": "Dr. Viorela Moraru"
+      }
+    ],
+    "result": [
+      {
+        "reference": "Observation/obs-0053",
+        "display": "Glucoză"
+      },
+      {
+        "reference": "Observation/obs-0054",
+        "display": "Creatinină"
+      },
+      {
+        "reference": "Observation/obs-0055",
+        "display": "Uree"
+      }
+    ],
+    "conclusion": "Toți parametrii determinați se află în limitele valorilor de referință.",
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Medicină de laborator"
+      }
+    ],
+    "encounter": {
+      "reference": "Encounter/enc-0010"
+    },
+    "subject": {
+      "reference": "Patient/pat-31094"
+    },
+    "presentedForm": [
+      {
+        "contentType": "application/pdf",
+        "language": "ro",
+        "url": "Binary/bin-0035",
+        "title": "Examen biochimic al sângelui",
+        "size": 3419,
+        "hash": "Ce0Szi6MrT8zAJ9FNvWfVsyasYs="
+      }
+    ]
+  },
+  {
+    "resourceType": "DiagnosticReport",
+    "id": "dr-0016",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "status": "final",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "urn:medvault:document-type",
+            "code": "blood_test"
+          },
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+            "code": "LAB"
+          }
+        ]
+      }
+    ],
+    "code": {
+      "text": "Hemoleucogramă completă"
+    },
+    "effectiveDateTime": "2026-01-24T08:40:00Z",
+    "issued": "2026-01-24T14:00:00Z",
+    "performer": [
+      {
+        "display": "Dr. Viorela Moraru"
+      }
+    ],
+    "result": [
+      {
+        "reference": "Observation/obs-0059",
+        "display": "Hemoglobină"
+      },
+      {
+        "reference": "Observation/obs-0060",
+        "display": "Leucocite"
+      },
+      {
+        "reference": "Observation/obs-0061",
+        "display": "Eritrocite"
+      }
+    ],
+    "conclusion": "Toți parametrii determinați se află în limitele valorilor de referință.",
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Medicină de laborator"
+      }
+    ],
+    "encounter": {
+      "reference": "Encounter/enc-0011"
+    },
+    "subject": {
+      "reference": "Patient/pat-31094"
+    },
+    "presentedForm": [
+      {
+        "contentType": "application/pdf",
+        "language": "ro",
+        "url": "Binary/bin-0039",
+        "title": "Hemoleucogramă completă",
+        "size": 3423,
+        "hash": "4QT2CZOyi7SI9ubgl4qMWryhFsc="
+      }
+    ]
+  },
+  {
+    "resourceType": "DiagnosticReport",
+    "id": "dr-0017",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "status": "final",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "urn:medvault:document-type",
+            "code": "biochemistry_report"
+          },
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+            "code": "LAB"
+          }
+        ]
+      }
+    ],
+    "code": {
+      "text": "Examen biochimic al sângelui"
+    },
+    "effectiveDateTime": "2026-03-16T08:40:00Z",
+    "issued": "2026-03-16T14:00:00Z",
+    "performer": [
+      {
+        "display": "Dr. Emanuel Bodrug"
+      }
+    ],
+    "result": [
+      {
+        "reference": "Observation/obs-0065",
+        "display": "Glucoză"
+      },
+      {
+        "reference": "Observation/obs-0066",
+        "display": "Creatinină"
+      },
+      {
+        "reference": "Observation/obs-0067",
+        "display": "Uree"
+      },
+      {
+        "reference": "Observation/obs-0068",
+        "display": "Colesterol total"
+      }
+    ],
+    "conclusion": "Toți parametrii determinați se află în limitele valorilor de referință.",
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Medicină de laborator"
+      }
+    ],
+    "encounter": {
+      "reference": "Encounter/enc-0012"
+    },
+    "subject": {
+      "reference": "Patient/pat-31094"
+    },
+    "presentedForm": [
+      {
+        "contentType": "application/pdf",
+        "language": "ro",
+        "url": "Binary/bin-0042",
+        "title": "Examen biochimic al sângelui",
+        "size": 3669,
+        "hash": "fJ2WvsHJtDf7qXroPnyz/9FvHa4="
+      }
+    ]
+  },
+  {
+    "resourceType": "DiagnosticReport",
+    "id": "dr-0018",
+    "meta": {
+      "source": "urn:medvault:institution:imsp-institutul-cardiologie"
+    },
+    "status": "final",
+    "category": [
+      {
+        "coding": [
+          {
+            "system": "urn:medvault:document-type",
+            "code": "blood_test"
+          },
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+            "code": "LAB"
+          }
+        ]
+      }
+    ],
+    "code": {
+      "text": "Hemoleucogramă completă"
+    },
+    "effectiveDateTime": "2026-07-20T08:20:00Z",
+    "issued": "2026-07-20T14:00:00Z",
+    "performer": [
+      {
+        "display": "Dr. Viorela Moraru"
+      }
+    ],
+    "result": [
+      {
+        "reference": "Observation/obs-0072",
+        "display": "Hemoglobină"
+      },
+      {
+        "reference": "Observation/obs-0073",
+        "display": "Leucocite"
+      },
+      {
+        "reference": "Observation/obs-0074",
+        "display": "Eritrocite"
+      },
+      {
+        "reference": "Observation/obs-0075",
+        "display": "Trombocite"
+      }
+    ],
+    "conclusion": "Valori în afara intervalului de referință: Eritrocite (H). Se recomandă consultația medicului curant.",
+    "extension": [
+      {
+        "url": "urn:medvault:specialty",
+        "valueString": "Medicină de laborator"
+      }
+    ],
+    "encounter": {
+      "reference": "Encounter/enc-0013"
+    },
+    "subject": {
+      "reference": "Patient/pat-31094"
+    },
+    "presentedForm": [
+      {
+        "contentType": "application/pdf",
+        "language": "ro",
+        "url": "Binary/bin-0046",
+        "title": "Hemoleucogramă completă",
+        "size": 3739,
+        "hash": "1L8oSEakhfE7XrjgfUmTLtgyi9w="
       }
     ]
   }

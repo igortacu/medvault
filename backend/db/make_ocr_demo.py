@@ -15,8 +15,8 @@ from pathlib import Path
 
 from db.synthetic_docs import DocSpec, Patient, to_jpeg, to_png, to_scanned_pdf
 
-DEMO_PATIENT = Patient("Ana Lungu", date(1987, 4, 9), "2009876543210")
-DEMO_PATIENT_RU = Patient("Ольга Петрова", date(1979, 12, 3), "2004567890123")
+DEMO_PATIENT = Patient("Ana Lungu", date(1987, 4, 9), "2009876543217")
+DEMO_PATIENT_RU = Patient("Ольга Петрова", date(1979, 12, 3), "2004567890120")
 
 DEMO_FILES = {
     "01_hemoleucograma_scan.png": (

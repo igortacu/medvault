@@ -1,5 +1,4 @@
 {
-  "idnpNotStored": "Your IDNP isn't stored. You enter it only when connecting an institution.",
   "dateOfBirth": "Date of birth",
   "weight": "Weight",
   "height": "Height",
@@ -29,5 +28,8 @@
     "required": "Enter a weight or a height.",
     "weightInvalid": "Enter a weight above 0 and below {{max}} kg, with at most 2 decimals.",
     "heightInvalid": "Enter a height above 0 and below {{max}} cm, with at most 1 decimal."
-  }
+  },
+  "idnp": "IDNP",
+  "idnpHint": "Given at sign-up and can't be changed. Shown partly hidden for your privacy.",
+  "idnpMissing": "No IDNP on this account."
 }

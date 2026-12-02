@@ -52,6 +52,30 @@ export function validateEmail(value: string): string | null {
   return normalizeEmail(value) ? null : i18n.t('auth:validation.email');
 }
 
+// Control digit of an IDNP: the first 12 digits weighted 7, 3, 1, ... summed mod 10
+// (backend/app/auth/idnp.py).
+const IDNP_WEIGHTS = [7, 3, 1, 7, 3, 1, 7, 3, 1, 7, 3, 1];
+
+/** An IDNP is 13 digits; spaces typed while copying it are ignored. */
+export function normalizeIdnp(value: string): string {
+  return value.replace(/\s+/g, '');
+}
+
+export function idnpChecksumOk(idnp: string): boolean {
+  if (!/^\d{13}$/.test(idnp)) return false;
+  const sum = IDNP_WEIGHTS.reduce((acc, w, i) => acc + Number(idnp[i]) * w, 0);
+  return sum % 10 === Number(idnp[12]);
+}
+
+export function validateIdnp(value: string): string | null {
+  const idnp = normalizeIdnp(value);
+  if (!idnp) return i18n.t('auth:validation.idnpRequired');
+  if (!/^\d+$/.test(idnp)) return i18n.t('auth:validation.idnpDigits');
+  if (idnp.length !== 13) return i18n.t('auth:validation.idnpLength');
+  if (!idnpChecksumOk(idnp)) return i18n.t('auth:validation.idnpChecksum');
+  return null;
+}
+
 /** Local calendar date as YYYY-MM-DD, the format of <input type="date">. */
 export function isoDate(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');

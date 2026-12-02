@@ -44,13 +44,11 @@
     "addTitle": "Adăugați o instituție",
     "reconnectTitle": "Reconectați {{name}}",
     "addDescription": "Clinicile private sunt conectate doar atunci când le adăugați.",
-    "reconnectDescription": "Introduceți din nou IDNP-ul pentru ca instituția să vă poată găsi documentele.",
+    "reconnectDescription": "Confirmați din nou consimțământul pentru ca instituția să vă poată găsi documentele.",
     "institution": "Instituția",
     "allConnected": "Toate instituțiile din catalog sunt deja conectate."
   },
   "form": {
-    "idnp": "IDNP",
-    "idnpHint": "Codul personal din 13 cifre de pe buletinul de identitate. Este folosit o singură dată pentru a vă găsi documentele și nu este stocat niciodată.",
     "choose": "Alegeți instituțiile pe care doriți să le conectați",
     "connectingToOne": "Vă conectați la {{name}}",
     "connectingTo_one": "Vă conectați la {{count}} instituție",
@@ -62,18 +60,14 @@
     "chooseOne": "Alegeți cel puțin o instituție.",
     "agreeOne": "Sunt de acord să partajez cu MedVault documentele mele de la această instituție",
     "agreeMany": "Sunt de acord să partajez cu MedVault documentele mele de la aceste instituții",
-    "consentRequired": "Vă rugăm să vă confirmați consimțământul pentru a continua."
+    "consentRequired": "Vă rugăm să vă confirmați consimțământul pentru a continua.",
+    "identityNote": "Instituțiile vă găsesc documentele după IDNP-ul, numele și data nașterii din contul dvs."
   },
   "consent": {
-    "idnp": "MedVault trimite IDNP-ul dvs. o singură dată fiecărei instituții din listă, doar pentru ca aceasta să vă poată găsi documentele. MedVault nu stochează niciodată IDNP-ul dvs.",
+    "idnp": "MedVault trimite IDNP-ul, numele și data nașterii din contul dvs. fiecărei instituții din listă, doar pentru ca aceasta să vă poată găsi documentele. IDNP-ul este stocat criptat și nu este afișat niciodată complet.",
     "readOnly": "Fiecare instituție oferă acces doar pentru citire la diagnosticele, rezultatele de laborator, rețetele, certificatele medicale și vizitele dvs.",
     "live": "Documentele sunt preluate în timp real atunci când le deschideți și nu sunt copiate în MedVault.",
     "disconnect": "Puteți deconecta o instituție oricând; documentele sale dispar imediat din MedVault."
-  },
-  "idnpError": {
-    "required": "Introduceți IDNP-ul.",
-    "digits": "IDNP-ul conține doar cifre.",
-    "length": "IDNP-ul are 13 cifre."
   },
   "scope": {
     "Patient": "Date personale ale pacientului",
@@ -94,7 +88,7 @@
     "connecting": "Se conectează",
     "connectingExplanation": "Se așteaptă confirmarea instituției.",
     "noMatch": "Nu s-au găsit documente",
-    "noMatchExplanation": "Această instituție nu are documente pentru acest IDNP. Nu a fost importat nimic.",
+    "noMatchExplanation": "Această instituție nu are documente care să corespundă IDNP-ului, numelui și datei nașterii dvs. Nu a fost importat nimic.",
     "expired": "Expirată",
     "expiredExplanation": "Accesul a expirat. Reconectați instituția pentru a vedea din nou aceste documente.",
     "failed": "Eșuată",
@@ -105,7 +99,7 @@
   "result": {
     "connected": "Instituția a fost conectată",
     "noMatch": "Nu s-au găsit documente",
-    "noMatchDescription": "Instituția nu are documente pentru acest IDNP. Nu a fost importat nimic.",
+    "noMatchDescription": "Instituția nu are documente care să corespundă IDNP-ului, numelui și datei nașterii dvs. Nu a fost importat nimic.",
     "error": "Conectarea nu a putut fi finalizată",
     "expired": "Timpul pentru conectare a expirat",
     "expiredDescription": "Vă rugăm să începeți din nou.",

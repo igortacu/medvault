@@ -7,7 +7,7 @@ import { ApiError, rateLimitedFrom } from './errors';
 
 const BASE_URL: string =
   (import.meta as unknown as { env?: Record<string, string> }).env
-    ?.VITE_API_BASE_URL || '/api';
+    ?.VITE_API_BASE_URL || '/api/v1';
 
 const IS_MOCK = import.meta.env.MODE === 'mock';
 

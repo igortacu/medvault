@@ -71,7 +71,7 @@ class CertificatesListTests(unittest.IsolatedAsyncioTestCase):
         db = FakeDB(rows=[make_doc()])
 
         items = (await certificates.list_certificates(
-            patient_id=None, ctx=SimpleNamespace(user_id=str(PATIENT_ID), db=db)
+            ctx=SimpleNamespace(user_id=str(PATIENT_ID), db=db)
         )).items
 
         self.assertEqual(len(items), 1 + MOCK_COUNT)
@@ -89,7 +89,7 @@ class CertificatesListTests(unittest.IsolatedAsyncioTestCase):
         db = FakeDB(rows=[])
 
         items = (await certificates.list_certificates(
-            patient_id=None, ctx=SimpleNamespace(user_id=str(PATIENT_ID), db=db)
+            ctx=SimpleNamespace(user_id=str(PATIENT_ID), db=db)
         )).items
 
         self.assertEqual(len(items), MOCK_COUNT)
@@ -100,7 +100,7 @@ class CertificatesListTests(unittest.IsolatedAsyncioTestCase):
         db = FakeDB(rows=[make_doc()], permission=True)
 
         items = (await certificates.list_certificates(
-            patient_id=PATIENT_ID, ctx=SimpleNamespace(user_id=str(CAREGIVER_ID), db=db)
+             ctx=SimpleNamespace(user_id=str(CAREGIVER_ID), db=db, acting_patient_id=str(PATIENT_ID))
         )).items
 
         self.assertEqual(len(items), 1 + MOCK_COUNT)
@@ -112,7 +112,7 @@ class CertificatesListTests(unittest.IsolatedAsyncioTestCase):
 
         with self.assertRaises(HTTPException) as raised:
             await certificates.list_certificates(
-                patient_id=PATIENT_ID, ctx=SimpleNamespace(user_id=str(CAREGIVER_ID), db=db)
+                 ctx=SimpleNamespace(user_id=str(CAREGIVER_ID), db=db, acting_patient_id=str(PATIENT_ID))
             )
 
         self.assertEqual(raised.exception.status_code, 403)

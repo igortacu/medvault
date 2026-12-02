@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import type {
   Caregiver,
-  CaregiverCandidate,
   CareRecipient,
   InviteCaregiverRequest,
   RespondToCaregiverRequest,
@@ -19,7 +18,6 @@ interface CaregiverState {
   loadUsersWithAccess: (patientId: string) => Promise<void>;
   loadUsersICareFor: (caregiverUserId: string) => Promise<void>;
 
-  findUserByPhone: (phone: string) => Promise<CaregiverCandidate | null>;
   inviteCaregiver: (request: InviteCaregiverRequest) => Promise<void>;
   updateCaregiverPermissions: (
     request: UpdateCaregiverPermissionsRequest
@@ -68,10 +66,6 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => ({
     }
   },
 
-  findUserByPhone: async (phone) => {
-    return caregiverApi.findUserByPhone(phone);
-  },
-
   inviteCaregiver: async (request) => {
     set({ isLoading: true, error: null });
     try {
@@ -86,6 +80,8 @@ export const useCaregiverStore = create<CaregiverState>((set, get) => ({
         error:
           error instanceof Error ? error.message : 'Failed to invite caregiver',
       });
+      // The modal shows the outcome, so it must hear about the failure too.
+      throw error;
     }
   },
 

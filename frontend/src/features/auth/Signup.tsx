@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Phone } from 'lucide-react';
+import { IdCard, Mail, Phone } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
   authApi,
@@ -22,10 +22,12 @@ import { passwordChecks } from './passwordRules.ts';
 import {
   isoDate,
   normalizeEmail,
+  normalizeIdnp,
   normalizePhone,
   validateConfirm,
   validateDob,
   validateEmail,
+  validateIdnp,
   validateName,
   validatePhone,
 } from './signupRules.ts';
@@ -37,6 +39,7 @@ const FIELDS = [
   'phone',
   'email',
   'date_of_birth',
+  'idnp',
   'password',
   'confirm_password',
 ] as const;
@@ -50,6 +53,7 @@ function validate(form: Form): Partial<Record<FieldName, string>> {
     phone: validatePhone(form.phone),
     email: validateEmail(form.email),
     date_of_birth: validateDob(form.date_of_birth),
+    idnp: validateIdnp(form.idnp),
     password: passwordChecks(form.password).every((c) => c.ok)
       ? null
       : i18n.t('auth:signup.passwordIncomplete'),
@@ -69,6 +73,7 @@ function Signup() {
     phone: '+373',
     email: '',
     date_of_birth: '',
+    idnp: '',
     password: '',
     confirm_password: '',
   });
@@ -122,6 +127,7 @@ function Signup() {
           phone: normalizePhone(form.phone)!,
           email: normalizeEmail(form.email)!,
           dateOfBirth: form.date_of_birth,
+          idnp: normalizeIdnp(form.idnp),
           password: form.password,
         })
       );
@@ -220,6 +226,22 @@ function Signup() {
             autoComplete="bday"
             max={isoDate(new Date())}
             {...bind('date_of_birth')}
+          />
+        </FormField>
+
+        <FormField
+          label={t('field.idnp')}
+          error={errorFor('idnp')}
+          hint={t('signup.idnpHint')}
+          required
+        >
+          <Input
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={16}
+            placeholder="2001234567891"
+            leftIcon={<IdCard size={16} />}
+            {...bind('idnp')}
           />
         </FormField>
 

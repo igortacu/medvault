@@ -6,7 +6,9 @@ patient info, the original-file endpoint, **document upload**, the
 backend code (`backend/app/documents/*`, `backend/app/caregivers/*`,
 `backend/app/institutions/*`, `backend/app/main.py`).
 
-- **Base URL (local):** `http://127.0.0.1:8000`
+- **Base URL (local):** `http://127.0.0.1:8000/api/v1`. Every route below is under this
+  prefix (except `GET /health`); the web app calls the same URLs through its `/api` proxy.
+  A Postman collection of the whole flow is in [`docs/postman`](../postman/README.md).
 - **Content-Type:** `application/json`
 - **Auth:** session cookie `sid` — send `credentials: "include"`. Enforced once the
   auth/RLS middleware lands; see [Auth states](#auth-states).
@@ -18,42 +20,45 @@ backend code (`backend/app/documents/*`, `backend/app/caregivers/*`,
 
 | Method | Path | Purpose | Success |
 |---|---|---|---|
-| `GET` | `/diagnostics` | List diagnoses | `200` `CategoryListResponse` |
-| `GET` | `/prescriptions` | List prescriptions | `200` `CategoryListResponse` |
-| `GET` | `/analyses` | List analyses & lab reports | `200` `CategoryListResponse` |
-| `GET` | `/certificates` | List certificates | `200` `CategoryListResponse` |
-| `GET` | `/other-med-info` | List other medical info | `200` `CategoryListResponse` |
-| `GET` | `/patient-info` | Profile: name/DOB + current weight/height | `200` `PatientInfoResponse` |
-| `PUT` | `/patient-info` | Update the current weight/height | `200` `MeasurementResponse` |
-| `GET` | `/documents/{document_id}/original` | Stream a self-uploaded document's file | `200` file bytes |
-| `GET` | `/documents/institutional-original` | Stream an institutional record's original, live | `200` file bytes |
-| `POST` | `/documents/upload` | Upload a document (multipart) | `201` `UploadResponse` |
-| `POST` | `/caregivers/invite` | Invite a caregiver (name + phone) | `201` `InviteResponse` |
-| `POST` | `/caregivers/links/{link_id}/accept` | Accept an invite addressed to you | `200` `LinkActionResponse` |
-| `POST` | `/caregivers/links/{link_id}/reject` | Reject an invite / leave a link | `200` `LinkActionResponse` |
-| `GET` | `/caregivers` | People with access to my vault | `200` `CaregiverLinkItem[]` |
-| `GET` | `/caregivers/patients` | Patients I care for | `200` `CaredPatientItem[]` |
-| `PUT` | `/caregivers/links/{link_id}/permissions` | Set a link's per-category permissions | `200` `PermissionItem[]` |
-| `POST` | `/caregivers/links/{link_id}/revoke` | Revoke a caregiver's access | `200` `LinkActionResponse` |
-| `GET` | `/caregivers/vault` | Which vault I'm acting in | `200` `VaultResponse` |
-| `POST` | `/caregivers/vault/switch` | Switch which vault I act in | `200` `VaultResponse` |
+| `GET` | `/api/v1/diagnostics` | List diagnoses | `200` `CategoryListResponse` |
+| `GET` | `/api/v1/prescriptions` | List prescriptions | `200` `CategoryListResponse` |
+| `GET` | `/api/v1/analyses` | List analyses & lab reports | `200` `CategoryListResponse` |
+| `GET` | `/api/v1/certificates` | List certificates | `200` `CategoryListResponse` |
+| `GET` | `/api/v1/other-med-info` | List other medical info | `200` `CategoryListResponse` |
+| `GET` | `/api/v1/patient-info` | Profile: name/DOB + current weight/height | `200` `PatientInfoResponse` |
+| `PUT` | `/api/v1/patient-info` | Update the current weight/height | `200` `MeasurementResponse` |
+| `GET` | `/api/v1/documents/{document_id}/original` | Stream a self-uploaded document's file | `200` file bytes |
+| `GET` | `/api/v1/documents/institutional-original` | Stream an institutional record's original, live | `200` file bytes |
+| `POST` | `/api/v1/documents/upload` | Upload a document (multipart) | `201` `UploadResponse` |
+| `POST` | `/api/v1/caregivers/invite` | Invite a caregiver (name + phone) | `201` `InviteResponse` |
+| `POST` | `/api/v1/caregivers/links/{link_id}/accept` | Accept an invite addressed to you | `200` `LinkActionResponse` |
+| `POST` | `/api/v1/caregivers/links/{link_id}/reject` | Reject an invite / leave a link | `200` `LinkActionResponse` |
+| `GET` | `/api/v1/caregivers` | People with access to my vault | `200` `CaregiverLinkItem[]` |
+| `GET` | `/api/v1/caregivers/patients` | Patients I care for | `200` `CaredPatientItem[]` |
+| `GET` | `/api/v1/caregivers/invites` | Invites addressed to my phone, waiting for my answer | `200` `PendingInviteItem[]` |
+| `PUT` | `/api/v1/caregivers/links/{link_id}/permissions` | Set a link's per-category permissions | `200` `PermissionItem[]` |
+| `POST` | `/api/v1/caregivers/links/{link_id}/revoke` | Revoke a caregiver's access | `200` `LinkActionResponse` |
+| `GET` | `/api/v1/caregivers/vault` | Which vault I'm acting in | `200` `VaultResponse` |
+| `POST` | `/api/v1/caregivers/vault/switch` | Switch which vault I act in | `200` `VaultResponse` |
 | `GET` | `/api/v1/institutions` | Active institution catalogue | `200` `InstitutionResponse[]` |
 | `GET` | `/api/v1/institution-connections` | My connections, newest first | `200` `ConnectionResponse[]` |
 | `POST` | `/api/v1/institutions/connect` | Connect every public institution (one consent) | `200` `ConnectPublicResponse` |
 | `POST` | `/api/v1/institutions/{institution_id}/connect` | Connect one institution (add / reconnect) | `200` `ConnectResponse` |
 | `DELETE` | `/api/v1/institution-connections/{connection_id}` | Disconnect (revoke) | `204` |
-| `POST` | `/patients/{patient_id}/exports` | Request a PDF/JSON export | `202` `ExportResponse` |
-| `GET` | `/patients/{patient_id}/exports` | Recent exports, newest first | `200` `ExportResponse[]` |
-| `GET` | `/exports/{export_id}/file` | Download a ready export (30-minute window) | `200` file bytes |
+| `POST` | `/api/v1/exports` | Request a PDF/JSON export of the open vault | `202` `ExportResponse` |
+| `GET` | `/api/v1/exports` | Recent exports of the open vault, newest first | `200` `ExportResponse[]` |
+| `GET` | `/api/v1/exports/{export_id}/file` | Download a ready export (30-minute window) | `200` file bytes |
 | `GET` | `/health` | Liveness probe | `200` `{ "status": "ok" }` |
 
-### Caregiver access — the `patient_id` query param
+### Whose vault — taken from the session, never from the URL
 
-Every data endpoint takes an optional `patient_id` (UUID):
+No data endpoint takes a user or patient id. The backend reads the vault from the
+session:
 
-- **Omitted** (or your own id) → your own vault.
-- **Another patient's id** → you're acting as their **caregiver**; the request is gated
-  by that patient's grant to you. Missing permission → `403` (see each endpoint).
+- **By default** → your own vault.
+- **After `POST /caregivers/vault/switch` with a patient** → that patient's vault, as
+  their **caregiver**. Every request is still gated by that patient's grant to you;
+  missing permission → `403` (see each endpoint). Switch back with `patient_id: null`.
 
 Permission actions are independent: **view** (appear in a list / read profile),
 **view_original** (open a file), **upload** (add a document / update a measurement).
@@ -70,7 +75,6 @@ all share the same shape and behaviour.
 
 | Query param | Type | Required | Description |
 |---|---|---|---|
-| `patient_id` | UUID | No | Whose data to list (see [caregiver access](#caregiver-access--the-patient_id-query-param)). |
 | `source` | string | No | Exact match on the row `source` (`Self-uploaded` or an institution name). |
 | `date` | string (`YYYY-MM-DD`) | No | Only records whose `document_date` equals this. |
 | `specialty` | string | No | Only records with this `specialty` (exact match). |
@@ -79,7 +83,6 @@ Filters combine with **AND**. No matches → `200` with `items: []`. A malformed
 
 ```http
 GET /prescriptions HTTP/1.1
-GET /prescriptions?patient_id=11111111-1111-1111-1111-111111111111 HTTP/1.1
 GET /diagnostics?specialty=Cardiology&date=2026-03-02 HTTP/1.1
 GET /analyses?source=Self-uploaded HTTP/1.1
 ```
@@ -160,8 +163,8 @@ only the patient's own requests refresh tokens.
 
 | Status | Condition | Body |
 |---|---|---|
-| `403 Forbidden` | Caregiver requested a `patient_id` they lack **view** on for this category. | `{ "detail": "You do not have access to this patient's <category>." }` |
-| `422 Unprocessable Entity` | `patient_id` is not a valid UUID. | FastAPI validation error. |
+| `403 Forbidden` | Caregiver in a patient's vault without **view** on this category. | `{ "detail": "You do not have access to this patient's <category>." }` |
+| `422 Unprocessable Entity` | A malformed `date`. | FastAPI validation error. |
 | `401 Unauthorized` | No/invalid session (after middleware is live). | `{ "detail": "..." }` |
 
 `403` (no permission) is distinct from `200 []` (access OK, nothing there) — handle
@@ -172,13 +175,8 @@ them differently.
 ## `GET /patient-info`
 
 Profile for category 5 ("Patient's info"): name + DOB and the single current
-weight/height. No IDNP is ever returned.
-
-### Request
-
-| Query param | Type | Required | Description |
-|---|---|---|---|
-| `patient_id` | UUID | No | Caregiver access gated by **view** on `patient_info`. |
+weight/height of the open vault. No IDNP is ever returned. In a patient's vault, a
+caregiver needs **view** on `patient_info`.
 
 ### Response `200 OK` — `PatientInfoResponse`
 
@@ -208,7 +206,7 @@ weight/height. No IDNP is ever returned.
 | `institutional_measurements` | array | no | **Placeholder** institutional observations (weight/height) with a `source` and `measured_at`; replaced by live FHIR later. |
 
 **Errors:** `403` (`{ "detail": "You do not have access to this patient's info." }`) when a
-caregiver lacks **view**; `422` for a bad `patient_id`.
+caregiver lacks **view**.
 
 ## `PUT /patient-info`
 
@@ -287,7 +285,6 @@ MedVault (decision D1); disconnecting the institution makes it unreachable at on
 |---|---|---|---|
 | `ref` | string | Yes | The row's `original_path`: `institution:<external_id>/<ResourceType>/<id>`. |
 | `category` | string | Yes | The category page the row was listed on (`diagnoses`, `certificates`, …). The record must belong to it. |
-| `patient_id` | UUID | No | Whose vault, for caregivers; defaults to the caller. |
 
 Only call it for rows with `has_original: true` (every list row now carries this flag;
 always `true` for self-uploads). The response body is the file itself
@@ -320,7 +317,6 @@ validation runs **before** the file is stored, so a rejected upload never persis
 | `file` | file | **yes** | Non-empty; ≤ 10 MB; must be PDF, JPEG or PNG by magic bytes. |
 | `category` | string (enum) | **yes** | One of `diagnoses`, `certificates`, `analyses`, `prescriptions`, `other_med_info`. Not `patient_info`. |
 | `document_type` | string (enum) | **yes** | A subtype belonging to `category` — see [type values](#type-values-per-category). |
-| `patient_id` | UUID | No | Upload into another patient's vault as their **caregiver** (needs **upload** on `category`). Omitted → your own vault. |
 | `document_date` | string (`YYYY-MM-DD`) | No | Not in the future. |
 | `title` | string | No | Free-text name; encrypted at rest. Falls back to the filename, then the subtype code. |
 | `notes` | string | No | Encrypted at rest. |
@@ -378,8 +374,8 @@ await fetch('/documents/upload', { method: 'POST', body: fd, credentials: 'inclu
 | `400` | Empty file. | `"The file is empty."` |
 | `413` | File over 10 MB. | `"The file exceeds the 10 MB limit."` |
 | `415` | Not a PDF/JPEG/PNG by magic bytes (or corrupt). | `"Unsupported or corrupt file. Only PDF, JPEG and PNG are accepted."` |
-| `422` | `category`/`document_type` not a valid pair, or bad `patient_id`/`document_date`. | `"Unknown category/document_type combination."` / FastAPI validation error |
-| `403` | Caregiver without **upload** on this category for `patient_id`. | `"You are not allowed to upload to this patient's vault."` |
+| `422` | `category`/`document_type` not a valid pair, or a bad `document_date`. | `"Unknown category/document_type combination."` / FastAPI validation error |
+| `403` | Caregiver in a patient's vault without **upload** on this category. | `"You are not allowed to upload to this patient's vault."` |
 | `502` | Storage backend unreachable (**retryable**). | `"Document storage is temporarily unavailable. Please retry."` |
 | `503` | Encryption not configured, or the DB save failed after storage (**retryable**). | `"Document encryption is not configured."` / `"Could not save the document. Please retry."` |
 | `401` | No/invalid session. | `"..."` |
@@ -479,11 +475,23 @@ Active links where the caller is the caregiver.
 
 ```json
 [ { "link_id": "…", "patient_user_id": "…", "status": "active",
-    "since": "2026-09-02T09:00:00Z", "permissions": [ /* PermissionItem[] */ ] } ]
+    "since": "2026-09-02T09:00:00Z", "permissions": [ /* PermissionItem[] */ ],
+    "first_name": "Maria", "last_name": "Rusu", "date_of_birth": "1958-03-14" } ]
 ```
 
-> Only `patient_user_id` is returned here (not the patient's name) unless you also hold
-> `patient_info` **view** — fetch `GET /patient-info?patient_id=…` for the name in that case.
+> `first_name`, `last_name` and `date_of_birth` are present only when you hold
+> `patient_info` **view** for that patient.
+
+### `GET /caregivers/invites` — invites waiting for my answer
+
+Pending invites addressed to the caller's phone (they are not links of the caller yet, so
+RLS hides them elsewhere). Accept or reject with the `link_id`.
+
+```json
+[ { "link_id": "…", "patient_user_id": "…", "patient_first_name": "Maria",
+    "patient_last_name": "Rusu", "invited_at": "2026-12-02T10:00:00Z",
+    "categories": ["diagnoses", "prescriptions"] } ]
+```
 
 ### `PUT /caregivers/links/{link_id}/permissions`
 
@@ -527,21 +535,24 @@ selection; `POST` changes it. Send `patient_id: null` to return to your own vaul
 
 **Errors:** `403` `"You do not have an active caregiver link for that patient."`
 
-> Vault switching is a convenience. The category/upload/patient-info endpoints still accept
-> an explicit `patient_id` and enforce the caregiver gate per request regardless.
+> This is the only request that names a patient, once, in the body. The category, upload,
+> original, patient-info and export endpoints read the vault from the session and enforce
+> the caregiver gate on every request.
 
 ---
 
 ## Institution connections
 
-Mounted under `/api/v1` (the dev proxy keeps that prefix). Owner only — caregivers never
-connect or disconnect. The IDNP is typed on the connect screen, sent server-to-server in a
-pushed authorization request and never stored or returned.
+Owner only — caregivers never connect or disconnect. The client never sends an IDNP: the
+backend sends the account's own IDNP (given at sign-up, stored encrypted), first name, last
+name and birth date server-to-server in a pushed authorization request. The institution
+matches a patient only when all of them agree, so an IDNP that belongs to someone else
+finds nothing.
 
 ### `POST /api/v1/institutions/connect` — every public institution at once
 
-Body `{ "idnp": "2001234567890", "consent_text_version": "2026-10", "institution_ids": ["…"] }`
-(IDNP is 13 digits). `institution_ids` is optional: the public institutions the patient
+Body `{ "consent_text_version": "2026-10", "institution_ids": ["…"] }`. A body that
+still carries an `idnp` is a `422`. `institution_ids` is optional: the public institutions the patient
 ticked. Omitted means all of them; an empty list is a `422`. Ids that are not active
 public institutions are ignored. Creates one connection per chosen institution that has
 no live connection, all with the same consent, and pushes an authorization request to
@@ -569,8 +580,8 @@ for reconnecting. Returns `{ connection_id, authorize_url }`; the callback redir
 `/institutions?connection=<active|no_match|error>`. `409` if a live connection exists.
 
 Both connect routes share one rate limit: 10 requests per hour per account and IP, then
-`429` with `Retry-After` (see [Rate limits](#rate-limits)). A malformed IDNP is a `422`
-that names the field but never echoes the value.
+`429` with `Retry-After` (see [Rate limits](#rate-limits)). An account without an IDNP
+(created before migration 0014) gets `409`.
 
 ### Callback results (`?connection=`)
 
@@ -578,7 +589,7 @@ that names the field but never echoes the value.
 |---|---|
 | `done` | A public batch finished; read the list for each institution's status |
 | `active` | Connected |
-| `no_match` | The institution has no patient with that IDNP; nothing imported |
+| `no_match` | The institution has no patient with that IDNP, name and birth date; nothing imported |
 | `error` | The token exchange failed, or the state belonged to another session |
 | `expired` | The OAuth state expired (over 120 s) before the callback |
 
@@ -607,7 +618,9 @@ Exports are generated in the background: request one, poll the list until it is
 when the file is made (the same sources, permissions and statuses as the pages);
 only the file is stored, and it is deleted when the window ends.
 
-### `POST /patients/{patient_id}/exports` → `202 ExportResponse`
+### `POST /exports` → `202 ExportResponse`
+
+Exports the vault open in the session (your own, or the patient you switched to).
 
 ```json
 {
@@ -628,7 +641,7 @@ only the file is stored, and it is deleted when the window ends.
 Rate limited (5/hour). `403` when a caregiver lacks **export** on any requested category;
 `422` for a bad body.
 
-### `GET /patients/{patient_id}/exports` → `ExportResponse[]`
+### `GET /exports` → `ExportResponse[]`
 
 The 10 most recent exports. Poll every couple of seconds while one is `requested` or
 `processing`.
@@ -701,7 +714,7 @@ sends nothing and can never be verified), and password reset always answers the 
 
 | Method | Path | Body | Success |
 |---|---|---|---|
-| `POST` | `/auth/signup` | `first_name, last_name, phone, email, date_of_birth, password` | `201` `ChallengeResponse` |
+| `POST` | `/auth/signup` | `first_name, last_name, phone, email, date_of_birth, password, idnp` | `201` `ChallengeResponse` |
 | `POST` | `/auth/signup/verify` | `challenge_id, code` | `200` `CurrentUser` + session cookie |
 | `POST` | `/auth/login` | `phone, password` | `200` `ChallengeResponse` |
 | `POST` | `/auth/login/verify` | `challenge_id, code` | `200` `CurrentUser` + session cookie |
@@ -728,7 +741,7 @@ phone cannot finish an open code challenge. Request fields have length caps (`42
 
 **Dev email:** with docker-compose the backend sends through SMTP to Mailpit
 (http://localhost:8025). Without it, `EMAIL_PROVIDER=mock` stores the last messages per address,
-readable at `GET /dev/email/{address}` → `{ "messages": [{ "subject": "123456 is your MedVault
+readable at `GET /api/v1/dev/email/{address}` → `{ "messages": [{ "subject": "123456 is your MedVault
 code", "text": "…" }] }`. The route exists only when `ENABLE_DEV_EMAIL_OUTBOX=true` **and**
 `APP_ENV` is not production (`APP_ENV` defaults to production when unset, and the mock provider
 refuses to run there). Production uses `EMAIL_PROVIDER=smtp` with TLS. The code itself is never
@@ -768,8 +781,10 @@ itself was burned (start again), not a cooldown. The export limiter is ready to 
   parameters from every message, field and traceback, and replaces fields named like
   secrets or medical content (`idnp`, `access_token`, `filename`, `value`, …).
 - Audit `metadata` goes through the same scrubbing before it is stored.
-- The IDNP leaves the backend in exactly one place: the PAR body sent to each institution
-  being connected (`tests/test_idnp_never_kept.py` checks logs, Redis, DB, audit and responses).
+- The IDNP is stored only encrypted (plus a keyed hash that keeps it unique) and leaves the
+  backend in exactly one place: the PAR body sent to each institution being connected
+  (`tests/test_idnp_privacy.py` checks logs, Redis, DB, audit and responses).
+  `GET /users/me` returns it masked (`idnp_masked`).
 
 ## Not yet available (planned)
 

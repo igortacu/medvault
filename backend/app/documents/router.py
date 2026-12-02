@@ -22,7 +22,7 @@ from sqlalchemy import func, or_, select, text
 
 from app.aggregation import mapping, originals
 from app.audit.logger import write_audit_log
-from app.auth.dependencies import RequestContext, get_request_context
+from app.auth.dependencies import RequestContext, get_request_context, vault_patient_id
 from app.crypto import metadata as metadata_crypto
 from app.documents.document_types import is_valid_pair
 from app.documents.models import Document
@@ -261,7 +261,6 @@ INSTITUTIONAL_ORIGINAL_ERRORS = {
 async def get_institutional_original(
     ref: str = Query(max_length=200),
     category: str = Query(max_length=40),
-    patient_id: UUID | None = None,
     ctx: RequestContext = Depends(get_request_context),
 ) -> Response:
     """Stream an institutional record's original file, fetched live and never stored.
@@ -269,7 +268,7 @@ async def get_institutional_original(
     `ref` is the row's `original_path` (`institution:<external_id>/<Type>/<id>`) and
     `category` the page it was listed on; the caregiver gate is `view_original` on it.
     """
-    target_patient_id = patient_id or UUID(str(ctx.user_id))
+    target_patient_id = vault_patient_id(ctx)
     parsed = originals.parse_reference(ref)
     resource_id = mapping.reference_uuid(ref) if parsed else None
 
@@ -313,7 +312,6 @@ async def upload_document(
     file: UploadFile = File(...),
     category: str = Form(...),
     document_type: str = Form(...),
-    patient_id: UUID | None = Form(default=None),
     document_date: date | None = Form(default=None),
     title: str | None = Form(default=None),
     notes: str | None = Form(default=None),
@@ -330,7 +328,7 @@ async def upload_document(
     removed so no orphan is left behind.
     """
     actor = UUID(str(ctx.user_id))
-    target = patient_id or actor
+    target = vault_patient_id(ctx)
 
     # audit_logs.outcome allows only success/denied/failure (audit_logs_outcome_check):
     # an invalid upload is a "failure", marked as rejected in the metadata.

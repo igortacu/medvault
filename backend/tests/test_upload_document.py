@@ -98,20 +98,24 @@ class UploadDocumentTests(unittest.IsolatedAsyncioTestCase):
                 os.environ[key] = value
         metadata_crypto.reset_cache()
 
-    async def _upload(self, db, minio, **over):
+    async def _upload(self, db, minio, patient_id=None, **over):
+        """patient_id: the vault the caller switched to (session), if any."""
         router.get_minio_client = lambda: minio
         kwargs = dict(
             file=FakeUpload(PDF_BYTES),
             category="diagnoses",
             document_type="diagnosis_record",
-            patient_id=None,
             document_date=None,
             title="Follow-up visit",
             notes=None,
             specialty=None,
             issuer=None,
             doctor=None,
-            ctx=SimpleNamespace(user_id=str(USER), db=db),
+            ctx=SimpleNamespace(
+                user_id=str(USER),
+                db=db,
+                acting_patient_id=str(patient_id) if patient_id else None,
+            ),
         )
         kwargs.update(over)
         return await router.upload_document(**kwargs)

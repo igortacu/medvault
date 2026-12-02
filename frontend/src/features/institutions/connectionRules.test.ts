@@ -2,13 +2,10 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { Institution, InstitutionConnection } from '../../api/types';
 import i18n from '../../i18n';
 import {
-  cleanIdnpInput,
-  IDNP_LENGTH,
   connectable,
   latestConnections,
   resultMessage,
   scopeLabels,
-  validateIdnp,
 } from './connectionRules';
 
 // The expectations below are the English wording.
@@ -35,31 +32,6 @@ const connection = (
   status,
   connected_at: null,
   consented_at: consentedAt,
-});
-
-describe('validateIdnp', () => {
-  it('accepts 13 digits, ignoring spaces', () => {
-    expect(validateIdnp('2001234567890')).toBeNull();
-    expect(validateIdnp('2001 2345 67890')).toBeNull();
-  });
-
-  it('rejects empty, non-digit and wrong-length values', () => {
-    expect(validateIdnp('')).toMatch(/enter/i);
-    expect(validateIdnp('20012345678a0')).toMatch(/digits/i);
-    expect(validateIdnp('123')).toMatch(/13/);
-    expect(validateIdnp('20012345678901')).toMatch(/13/);
-  });
-});
-
-describe('cleanIdnpInput', () => {
-  it('drops separators and never keeps more than 13 characters', () => {
-    expect(cleanIdnpInput('2001-234 567.890')).toBe('2001234567890');
-    expect(cleanIdnpInput('200123456789012345')).toHaveLength(IDNP_LENGTH);
-  });
-
-  it('keeps letters so validation can report them', () => {
-    expect(validateIdnp(cleanIdnpInput('2001a'))).toMatch(/digits/i);
-  });
 });
 
 describe('latestConnections', () => {

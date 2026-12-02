@@ -42,6 +42,8 @@ export interface User {
   email: string;
   status: UserStatus;
   created_at: string;
+  /** e.g. "200•••••••891"; the full IDNP never reaches the browser. */
+  idnp_masked?: string | null;
 }
 
 export interface PatientProfile {
@@ -92,14 +94,14 @@ export interface InstitutionConnection {
   created_at?: string;
 }
 
-/** Response of POST /v1/institutions/{id}/connect — the browser is then sent
+/** Response of POST /api/v1/institutions/{id}/connect — the browser is then sent
  * to authorize_url to finish the institution's OAuth flow. */
 export interface ConnectInstitutionResponse {
   connection_id: string;
   authorize_url: string;
 }
 
-/** Response of POST /v1/institutions/connect (every public institution under
+/** Response of POST /api/v1/institutions/connect (every public institution under
  * one consent). authorize_url is null when there was nothing to authorize. */
 export interface ConnectPublicInstitutionsResponse {
   authorize_url: string | null;
@@ -230,10 +232,13 @@ export interface CategoryResult {
   sources: SourceStatus[];
 }
 
+/** Multipart fields of POST /documents/upload (into the vault open in the session). */
 export interface UploadDocumentInput {
-  title: string;
+  file: File;
+  category: DataCategory;
   documentTypeCode: string;
-  fileName: string;
+  title?: string;
+  documentDate?: string; // YYYY-MM-DD
 }
 export interface MedicalRecordFilters {
   search?: string;
@@ -248,6 +253,9 @@ export interface MedicalRecordFilters {
 export interface DatasetService {
   logout(): Promise<void>;
   getCurrentUser(): Promise<User>;
+  /** Opens a recipient's vault in the session (null: back to the user's own).
+   * Data requests then carry no id: the backend reads the vault from the session. */
+  switchVault(patientId: string | null): Promise<void>;
   getPatientProfile(userId: string): Promise<PatientProfile | null>;
   /** Saves the patient's own weight and/or height; omitted fields keep their value. */
   updateMeasurements(
@@ -259,11 +267,9 @@ export interface DatasetService {
   getConnections(): Promise<InstitutionConnection[]>;
   connectInstitution(
     institutionId: string,
-    idnp: string,
     consentTextVersion: string
   ): Promise<ConnectInstitutionResponse>;
   connectPublicInstitutions(
-    idnp: string,
     institutionIds: string[],
     consentTextVersion: string
   ): Promise<ConnectPublicInstitutionsResponse>;
@@ -305,6 +311,4 @@ export interface DatasetService {
   requestExport(patientId: string, request: ExportRequest): Promise<DataExport>;
   /** Where the browser downloads a ready export from. */
   exportFileUrl(dataExport: DataExport): string;
-
-  getAuditLogs(patientId: string): Promise<AuditLog[]>;
 }
