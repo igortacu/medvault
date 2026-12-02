@@ -29,6 +29,7 @@ from app.exports.service import cleanup_periodically
 from app.institutions.router import router as institutions_router
 from app.security import headers, logs
 
+API_PREFIX = "/api/v1"
 
 @contextlib.asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -52,19 +53,25 @@ def create_app() -> FastAPI:
     logs.install(app)
     headers.install(app)
 
-    app.include_router(auth_router)
+    # Every API route lives under one prefix, so the browser (through the Vite proxy)
+    # and API clients such as Postman call the very same URLs.
+    routers = [
+        auth_router,
+        documents_router.router,
+        diagnostics.router,
+        prescriptions.router,
+        certificates.router,
+        analyses.router,
+        other_med_info.router,
+        patient_info.router,
+        caregivers_router,
+        exports_router.router,
+        institutions_router,
+    ]
     if email_mock_enabled():
-        app.include_router(email_dev_router)
-    app.include_router(documents_router.router)
-    app.include_router(diagnostics.router)
-    app.include_router(prescriptions.router)
-    app.include_router(certificates.router)
-    app.include_router(analyses.router)
-    app.include_router(other_med_info.router)
-    app.include_router(patient_info.router)
-    app.include_router(caregivers_router)
-    app.include_router(exports_router.router)
-    app.include_router(institutions_router, prefix="/api/v1")
+        routers.append(email_dev_router)
+    for router in routers:
+        app.include_router(router, prefix=API_PREFIX)
 
     @app.get("/health", tags=["meta"])
     async def health() -> dict[str, str]:

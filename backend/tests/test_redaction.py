@@ -100,7 +100,7 @@ class ErrorResponseTests(unittest.TestCase):
     def test_validation_errors_never_echo_the_input(self):
         password = "P@ss" + "w" * 600
         response = self.request(
-            create_app(), "POST", "/auth/login", json={"phone": PHONE, "password": password}
+            create_app(), "POST", "/api/v1/auth/login", json={"phone": PHONE, "password": password}
         )
         self.assertEqual(response.status_code, 422)
         self.assertNotIn("Pw", response.text)

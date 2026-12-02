@@ -92,14 +92,14 @@ export interface InstitutionConnection {
   created_at?: string;
 }
 
-/** Response of POST /v1/institutions/{id}/connect — the browser is then sent
+/** Response of POST /api/v1/institutions/{id}/connect — the browser is then sent
  * to authorize_url to finish the institution's OAuth flow. */
 export interface ConnectInstitutionResponse {
   connection_id: string;
   authorize_url: string;
 }
 
-/** Response of POST /v1/institutions/connect (every public institution under
+/** Response of POST /api/v1/institutions/connect (every public institution under
  * one consent). authorize_url is null when there was nothing to authorize. */
 export interface ConnectPublicInstitutionsResponse {
   authorize_url: string | null;

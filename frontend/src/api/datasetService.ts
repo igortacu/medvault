@@ -27,7 +27,7 @@ import { ApiError, rateLimitedFrom } from './errors';
 // Vite-style env access; adjust if using a different bundler (e.g. process.env for Next/CRA).
 const BASE_URL: string =
   (import.meta as unknown as { env?: Record<string, string> }).env
-    ?.VITE_API_BASE_URL || '/api';
+    ?.VITE_API_BASE_URL || '/api/v1';
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(`${BASE_URL}${path}`, {
@@ -134,7 +134,7 @@ export function toCaregiverPermissions(
 let institutionsByName: Promise<Map<string, string>> | null = null;
 
 function getInstitutionIdsByName(): Promise<Map<string, string>> {
-  institutionsByName ??= request<Institution[]>('/v1/institutions')
+  institutionsByName ??= request<Institution[]>('/institutions')
     .then((list) => new Map(list.map((i) => [i.name, i.id])))
     .catch(() => {
       institutionsByName = null;
@@ -233,15 +233,15 @@ const realDataService: DatasetService = {
   },
 
   async getInstitutions() {
-    return request('/v1/institutions');
+    return request('/institutions');
   },
 
   async getConnections() {
-    return request('/v1/institution-connections');
+    return request('/institution-connections');
   },
 
   async connectInstitution(institutionId, idnp, consentTextVersion) {
-    return request(`/v1/institutions/${institutionId}/connect`, {
+    return request(`/institutions/${institutionId}/connect`, {
       method: 'POST',
       body: JSON.stringify({
         idnp,
@@ -251,7 +251,7 @@ const realDataService: DatasetService = {
   },
 
   async connectPublicInstitutions(idnp, institutionIds, consentTextVersion) {
-    return request('/v1/institutions/connect', {
+    return request('/institutions/connect', {
       method: 'POST',
       body: JSON.stringify({
         idnp,
@@ -262,16 +262,16 @@ const realDataService: DatasetService = {
   },
 
   // The backend finishes authorization in its own OAuth callback
-  // (/v1/institutions/callback); here we only re-read the resulting state.
+  // (/api/v1/institutions/callback); here we only re-read the resulting state.
   async authorizeInstitutionConnection(connectionId) {
     const connections = await request<InstitutionConnection[]>(
-      '/v1/institution-connections'
+      '/institution-connections'
     );
     return connections.find((c) => c.id === connectionId) ?? null;
   },
 
   async revokeConnection(connectionId) {
-    await request<null>(`/v1/institution-connections/${connectionId}`, {
+    await request<null>(`/institution-connections/${connectionId}`, {
       method: 'DELETE',
     });
   },
