@@ -232,10 +232,13 @@ export interface CategoryResult {
   sources: SourceStatus[];
 }
 
+/** Multipart fields of POST /documents/upload (into the vault open in the session). */
 export interface UploadDocumentInput {
-  title: string;
+  file: File;
+  category: DataCategory;
   documentTypeCode: string;
-  fileName: string;
+  title?: string;
+  documentDate?: string; // YYYY-MM-DD
 }
 export interface MedicalRecordFilters {
   search?: string;
@@ -250,6 +253,9 @@ export interface MedicalRecordFilters {
 export interface DatasetService {
   logout(): Promise<void>;
   getCurrentUser(): Promise<User>;
+  /** Opens a recipient's vault in the session (null: back to the user's own).
+   * Data requests then carry no id: the backend reads the vault from the session. */
+  switchVault(patientId: string | null): Promise<void>;
   getPatientProfile(userId: string): Promise<PatientProfile | null>;
   /** Saves the patient's own weight and/or height; omitted fields keep their value. */
   updateMeasurements(
@@ -305,6 +311,4 @@ export interface DatasetService {
   requestExport(patientId: string, request: ExportRequest): Promise<DataExport>;
   /** Where the browser downloads a ready export from. */
   exportFileUrl(dataExport: DataExport): string;
-
-  getAuditLogs(patientId: string): Promise<AuditLog[]>;
 }

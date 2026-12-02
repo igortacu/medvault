@@ -170,16 +170,13 @@ function toMedicalRecord(
   };
 }
 
-async function listCategory(
-  patientId: string,
-  category: DataCategory
-): Promise<CategoryResult> {
+// Whose vault is listed comes from the session (see switchVault), so the
+// request carries no user or patient id.
+async function listCategory(category: DataCategory): Promise<CategoryResult> {
   const path = CATEGORY_PATHS[category];
   if (!path) return { records: [], sources: [] };
   const [list, institutionIds] = await Promise.all([
-    request<BackendCategoryList>(
-      `${path}?patient_id=${encodeURIComponent(patientId)}`
-    ),
+    request<BackendCategoryList>(path),
     getInstitutionIdsByName(),
   ]);
   return {
@@ -204,10 +201,18 @@ const realDataService: DatasetService = {
     return request('/users/me');
   },
 
+  // The backend keeps the open vault in the session; every data request then
+  // reads it from there instead of taking an id.
+  async switchVault(patientId) {
+    await request('/caregivers/vault/switch', {
+      method: 'POST',
+      body: JSON.stringify({ patient_id: patientId }),
+    });
+  },
+
+  // userId only labels the result: the backend answers for the open vault.
   async getPatientProfile(userId) {
-    const info = await request<BackendPatientInfo>(
-      `/patient-info?patient_id=${encodeURIComponent(userId)}`
-    );
+    const info = await request<BackendPatientInfo>('/patient-info');
     return {
       user_id: userId,
       first_name: info.first_name ?? '',
@@ -218,11 +223,11 @@ const realDataService: DatasetService = {
     };
   },
 
-  async updateMeasurements(userId, update) {
+  async updateMeasurements(_userId, update) {
     const saved = await request<{
       weight_kg: number | null;
       height_cm: number | null;
-    }>(`/patient-info?patient_id=${encodeURIComponent(userId)}`, {
+    }>('/patient-info', {
       method: 'PUT',
       body: JSON.stringify(update),
     });
@@ -295,27 +300,49 @@ const realDataService: DatasetService = {
 
   // No dedicated documents route: gather the self-uploaded rows from the
   // category lists.
-  async getDocuments(patientId, category: DataCategory | null = null) {
+  async getDocuments(_patientId, category: DataCategory | null = null) {
     const categories = category
       ? [category]
       : (Object.keys(CATEGORY_PATHS) as DataCategory[]);
-    const lists = await Promise.all(
-      categories.map((c) => listCategory(patientId, c))
-    );
+    const lists = await Promise.all(categories.map((c) => listCategory(c)));
     return lists
       .flatMap((l) => l.records)
       .filter((r) => r.source === 'self_uploaded');
   },
 
-  async uploadDocument(patientId, input: UploadDocumentInput) {
-    return request(`/patients/${patientId}/documents`, {
+  // Multipart, so no JSON Content-Type: the browser sets the boundary.
+  async uploadDocument(_patientId, input: UploadDocumentInput) {
+    const form = new FormData();
+    form.append('file', input.file);
+    form.append('category', input.category);
+    form.append('document_type', input.documentTypeCode);
+    if (input.title) form.append('title', input.title);
+    if (input.documentDate) form.append('document_date', input.documentDate);
+    const res = await fetch(`${BASE_URL}/documents/upload`, {
       method: 'POST',
-      body: JSON.stringify({
-        title: input.title,
-        document_type_code: input.documentTypeCode,
-        file_name: input.fileName,
-      }),
+      credentials: 'include',
+      body: form,
     });
+    if (!res.ok) {
+      if (res.status === 429) throw rateLimitedFrom(res);
+      throw new ApiError(`Upload failed (${res.status})`, res.status);
+    }
+    const uploaded: { id: string; mime_type?: string } = await res.json();
+    const record: MedicalRecord = {
+      id: uploaded.id,
+      source: 'self_uploaded',
+      sourceLabel: 'Self-uploaded',
+      institutionId: null,
+      category: input.category,
+      documentTypeCode: input.documentTypeCode,
+      resourceType: 'DocumentReference',
+      title: input.title ?? input.file.name,
+      date: input.documentDate ?? null,
+      fileName: input.file.name,
+      mimeType: uploaded.mime_type,
+      hasOriginal: true,
+    };
+    return record;
   },
 
   // Backend fetches live from the institutional API for every active
@@ -324,8 +351,8 @@ const realDataService: DatasetService = {
   // Nothing institutional is written to Postgres on this call.
   // The backend's own filters (exact source label / date / specialty) don't
   // match MedicalRecordFilters, so filter client-side like the mock does.
-  async getCategoryRecords(patientId, category, filters) {
-    const { records, sources } = await listCategory(patientId, category);
+  async getCategoryRecords(_patientId, category, filters) {
+    const { records, sources } = await listCategory(category);
     return { records: filterRecords(records, filters), sources };
   },
 
@@ -335,24 +362,23 @@ const realDataService: DatasetService = {
     );
   },
 
-  async getInstitutionalOriginal(record, patientId) {
+  async getInstitutionalOriginal(record) {
     if (!record.originalRef || !record.category) {
       throw new ApiError('No original file', 404);
     }
     const params = new URLSearchParams({
       ref: record.originalRef,
       category: record.category,
-      patient_id: patientId,
     });
     return fetchOriginal(`/documents/institutional-original?${params}`);
   },
 
-  async getDataExports(patientId) {
-    return request(`/patients/${patientId}/exports`);
+  async getDataExports() {
+    return request('/exports');
   },
 
-  async requestExport(patientId, exportRequest) {
-    return request(`/patients/${patientId}/exports`, {
+  async requestExport(_patientId, exportRequest) {
+    return request('/exports', {
       method: 'POST',
       body: JSON.stringify({
         categories: exportRequest.categories,
@@ -366,10 +392,6 @@ const realDataService: DatasetService = {
   // Streamed by the backend, which checks the session and the 30-minute window.
   exportFileUrl(dataExport) {
     return `${BASE_URL}${dataExport.download_url ?? ''}`;
-  },
-
-  async getAuditLogs(patientId) {
-    return request(`/patients/${patientId}/audit-logs`);
   },
 };
 

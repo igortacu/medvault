@@ -215,6 +215,11 @@ const mockDataService: DatasetService = {
     await delay();
   },
 
+  // The mock filters by the ids it is handed, so there is no session to update.
+  async switchVault() {
+    await delay();
+  },
+
   async getCurrentUser() {
     await delay();
     const user = clone(data.appDb.users[0]);
@@ -361,10 +366,10 @@ const mockDataService: DatasetService = {
       id: `doc-${Date.now()}`,
       patient_id: patientId,
       document_type_code: input.documentTypeCode,
-      title: input.title,
-      file_name: input.fileName,
-      mime_type: mimeTypeForFileName(input.fileName),
-      file_url: `/mock-documents/${input.fileName}`,
+      title: input.title ?? input.file.name,
+      file_name: input.file.name,
+      mime_type: mimeTypeForFileName(input.file.name),
+      file_url: `/mock-documents/${input.file.name}`,
       status: 'stored',
       uploaded_at: new Date().toISOString(),
     };
@@ -507,14 +512,6 @@ const mockDataService: DatasetService = {
 
   exportFileUrl(dataExport) {
     return dataExport.download_url ?? '';
-  },
-
-  async getAuditLogs(patientId) {
-    await delay();
-    // audit_logs isn't scoped by patient_id in the sample; filter by actor as a stand-in
-    return clone(
-      data.appDb.audit_logs.filter((l) => l.actor_user_id === patientId)
-    );
   },
 };
 
