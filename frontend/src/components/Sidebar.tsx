@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Menu,
   Pill,
+  ScanLine,
   FileCheck2,
   FlaskConical,
   Hospital,
@@ -30,7 +31,8 @@ type SidebarLink = {
     | 'certificates'
     | 'otherMedicalInfo'
     | 'institutions'
-    | 'recipients';
+    | 'recipients'
+    | 'scan';
   icon: typeof Activity;
   /** Shown in a recipient's vault only when they've shared this tab. */
   tab?: RecordTab;
@@ -62,6 +64,12 @@ const links: SidebarLink[] = [
     label: 'otherMedicalInfo',
     icon: FlaskConical,
     tab: 'otherMedicalInfo',
+  },
+  {
+    to: '/scan',
+    label: 'scan',
+    icon: ScanLine,
+    ownOnly: true,
   },
   {
     to: '/institutions',

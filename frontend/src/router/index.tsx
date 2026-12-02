@@ -14,6 +14,7 @@ import Login from '../features/auth/Login.tsx';
 import Signup from '../features/auth/Signup.tsx';
 import ForgotPassword from '../features/auth/ForgotPassword.tsx';
 import Welcome from '../features/auth/Welcome.tsx';
+import ScanDocument from '../features/scan/ScanDocument.tsx';
 
 export const router = createBrowserRouter([
   { path: '/welcome', element: <Welcome /> },
@@ -80,6 +81,14 @@ export const router = createBrowserRouter([
       {
         path: 'recipients',
         element: <Recipients />,
+      },
+      {
+        path: 'scan',
+        element: (
+          <RecipientGate ownOnly>
+            <ScanDocument />
+          </RecipientGate>
+        ),
       },
       {
         path: 'institutions',

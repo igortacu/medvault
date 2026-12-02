@@ -1,0 +1,81 @@
+{
+  "title": "Scan a document",
+  "subtitle": "Take a photo of a paper document or upload a PDF. MedVault reads it, recognises the type, date, doctor and lab values, and files it in your vault after you check it.",
+  "drop": {
+    "title": "Drop a photo or PDF here",
+    "hint": "JPEG, PNG or PDF · up to 10 MB · Romanian, Russian or English",
+    "button": "Choose a file"
+  },
+  "how": {
+    "title": "How it works",
+    "step1": "Choose a photo or a scanned PDF of a medical document.",
+    "step2": "MedVault reads the text and suggests the category, date and doctor.",
+    "step3": "Check the suggestion, correct anything, and save it to your vault.",
+    "privacy": "The scan runs on MedVault's own server. Nothing is stored until you press Save."
+  },
+  "previewAlt": "Preview of the chosen document",
+  "scan": "Scan document",
+  "scanning": "Reading the document…",
+  "scanningHint": "Recognising the text in Romanian, Russian and English.",
+  "scanAnother": "Scan another document",
+  "empty": {
+    "title": "The result appears here",
+    "description": "Choose a file on the left and press Scan document."
+  },
+  "stats": {
+    "label": "Scan details",
+    "confidence": "{{value}}% confidence",
+    "textLayer": "Read from the PDF text",
+    "duration": "{{value}} s",
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages"
+  },
+  "detected": {
+    "title": "Detected details",
+    "unknown": "Type not recognised"
+  },
+  "fields": {
+    "category": "Category",
+    "type": "Document type",
+    "title": "Title",
+    "date": "Document date",
+    "doctor": "Doctor",
+    "issuer": "Institution",
+    "specialty": "Specialty"
+  },
+  "save": "Save to my vault",
+  "saveHint": "Check the details first — you can correct any field.",
+  "saved": {
+    "title": "Saved to your vault",
+    "description": "You can find it under {{tab}}.",
+    "open": "Open {{tab}}"
+  },
+  "lab": {
+    "title_one": "Lab value found",
+    "title_other": "{{count}} lab values found",
+    "test": "Test",
+    "result": "Result",
+    "reference": "Reference range",
+    "status": "Status",
+    "high": "High",
+    "low": "Low",
+    "normal": "Normal"
+  },
+  "meds": {
+    "title_one": "Medication found",
+    "title_other": "{{count}} medications found"
+  },
+  "text": {
+    "title": "Recognised text",
+    "copy": "Copy text",
+    "copied": "Text copied",
+    "empty": "No text was found in this file."
+  },
+  "errors": {
+    "type": "Only JPEG, PNG and PDF files can be scanned.",
+    "size": "The file is larger than 10 MB.",
+    "scan": "The document could not be read. Try a sharper photo.",
+    "save": "The document could not be saved.",
+    "rateLimited": "Too many scans in a short time. Please wait a little and try again."
+  }
+}

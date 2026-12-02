@@ -1,0 +1,84 @@
+{
+  "title": "Scanează un document",
+  "subtitle": "Fotografiază un document pe hârtie sau încarcă un PDF. MedVault îl citește, recunoaște tipul, data, medicul și valorile analizelor și îl salvează în seiful tău după ce îl verifici.",
+  "drop": {
+    "title": "Trage aici o fotografie sau un PDF",
+    "hint": "JPEG, PNG sau PDF · până la 10 MB · română, rusă sau engleză",
+    "button": "Alege un fișier"
+  },
+  "how": {
+    "title": "Cum funcționează",
+    "step1": "Alege o fotografie sau un PDF scanat al unui document medical.",
+    "step2": "MedVault citește textul și propune categoria, data și medicul.",
+    "step3": "Verifică propunerea, corectează ce e nevoie și salvează în seif.",
+    "privacy": "Scanarea rulează pe serverul MedVault. Nimic nu se păstrează până nu apeși Salvează."
+  },
+  "previewAlt": "Previzualizarea documentului ales",
+  "scan": "Scanează documentul",
+  "scanning": "Se citește documentul…",
+  "scanningHint": "Recunoaștem textul în română, rusă și engleză.",
+  "scanAnother": "Scanează alt document",
+  "empty": {
+    "title": "Rezultatul apare aici",
+    "description": "Alege un fișier în stânga și apasă Scanează documentul."
+  },
+  "stats": {
+    "label": "Detaliile scanării",
+    "confidence": "Încredere {{value}}%",
+    "textLayer": "Citit din textul PDF-ului",
+    "duration": "{{value}} s",
+    "pages_one": "{{count}} pagină",
+    "pages_few": "{{count}} pagini",
+    "pages_other": "{{count}} de pagini"
+  },
+  "detected": {
+    "title": "Detalii detectate",
+    "unknown": "Tip nerecunoscut"
+  },
+  "fields": {
+    "category": "Categorie",
+    "type": "Tipul documentului",
+    "title": "Titlu",
+    "date": "Data documentului",
+    "doctor": "Medic",
+    "issuer": "Instituție",
+    "specialty": "Specialitate"
+  },
+  "save": "Salvează în seiful meu",
+  "saveHint": "Verifică mai întâi detaliile — poți corecta orice câmp.",
+  "saved": {
+    "title": "Salvat în seiful tău",
+    "description": "Îl găsești la {{tab}}.",
+    "open": "Deschide {{tab}}"
+  },
+  "lab": {
+    "title_one": "O valoare de laborator găsită",
+    "title_few": "{{count}} valori de laborator găsite",
+    "title_other": "{{count}} de valori de laborator găsite",
+    "test": "Investigație",
+    "result": "Rezultat",
+    "reference": "Interval de referință",
+    "status": "Stare",
+    "high": "Crescut",
+    "low": "Scăzut",
+    "normal": "Normal"
+  },
+  "meds": {
+    "title_one": "Un medicament găsit",
+    "title_few": "{{count}} medicamente găsite",
+    "title_other": "{{count}} de medicamente găsite"
+  },
+  "text": {
+    "title": "Textul recunoscut",
+    "copy": "Copiază textul",
+    "copied": "Text copiat",
+    "empty": "Nu s-a găsit text în acest fișier."
+  },
+  "errors": {
+    "type": "Se pot scana doar fișiere JPEG, PNG și PDF.",
+    "size": "Fișierul depășește 10 MB.",
+    "scan": "Documentul nu a putut fi citit. Încearcă o fotografie mai clară.",
+    "save": "Documentul nu a putut fi salvat.",
+    "rateLimited": "Prea multe scanări într-un timp scurt. Așteaptă puțin și încearcă din nou."
+  }
+}

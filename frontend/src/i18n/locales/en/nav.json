@@ -14,5 +14,6 @@
   "openProfile": "Open profile",
   "openCaregiver": "Open caregiver",
   "viewingShared": "Viewing {{name}}'s shared records.",
-  "menuDescription": "Navigate your medical records and account."
+  "menuDescription": "Navigate your medical records and account.",
+  "scan": "Scan a document"
 }

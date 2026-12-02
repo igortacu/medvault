@@ -14,5 +14,6 @@
   "openProfile": "Deschide profilul",
   "openCaregiver": "Deschide pagina îngrijitorului",
   "viewingShared": "Vizualizați documentele partajate de {{name}}.",
-  "menuDescription": "Navigați prin documentele medicale și contul dvs."
+  "menuDescription": "Navigați prin documentele medicale și contul dvs.",
+  "scan": "Scanează un document"
 }
