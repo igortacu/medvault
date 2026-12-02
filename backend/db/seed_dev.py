@@ -10,12 +10,14 @@ Usage (from backend/, with .env providing DATABASE_URL):
 Re-runnable: every row uses a fixed UUID and ON CONFLICT DO NOTHING.
 All demo accounts share the password below.
 
-The seeded self-uploads get a small sample file (db/sample_files) in MinIO, so their
-originals open; that step needs MINIO_ENDPOINT and the MinIO credentials.
+Each seeded self-upload gets its own synthetic original in MinIO (rendered by
+db/synthetic_docs.py from what the document says), so it opens in the viewer and
+can be OCR'd; that step needs MINIO_ENDPOINT and the MinIO credentials.
 """
 from __future__ import annotations
 
 import datetime
+import functools
 import hashlib
 import io
 import os
@@ -26,6 +28,9 @@ from uuid import UUID
 import psycopg2
 from argon2 import PasswordHasher
 
+from db.seed_documents import catalogue
+from db.synthetic_docs import Patient
+
 DEV_PASSWORD = "Parola123!"  # meets the signup rules; dev only
 
 # --- demo people --------------------------------------------------------------
@@ -34,14 +39,22 @@ PATIENTS = [
     (UUID("10000000-0000-0000-0000-000000000001"), "Maria", "Rusu", "+37369000001", datetime.date(1958, 3, 14), 72.4, 164.0),
     (UUID("10000000-0000-0000-0000-000000000002"), "Ion", "Popa", "+37369000002", datetime.date(1949, 11, 2), 81.0, 176.5),
     (UUID("10000000-0000-0000-0000-000000000003"), "Elena", "Ciobanu", "+37369000003", datetime.date(1965, 6, 28), 60.2, 159.0),
+    # Ana is the OCR demo patient: demo/ocr holds more of her paper documents to scan.
+    (UUID("10000000-0000-0000-0000-000000000004"), "Ana", "Lungu", "+37369000004", datetime.date(1987, 4, 9), 63.5, 168.0),
+    (UUID("10000000-0000-0000-0000-000000000005"), "Sergiu", "Ceban", "+37369000005", datetime.date(1972, 8, 15), 92.3, 181.0),
+    # Russian-speaking patient: her documents are in Russian.
+    (UUID("10000000-0000-0000-0000-000000000006"), "Olga", "Petrova", "+37369000006", datetime.date(1979, 12, 3), 70.1, 165.5),
+    (UUID("10000000-0000-0000-0000-000000000007"), "Natalia", "Grosu", "+37369000007", datetime.date(1995, 2, 21), 55.0, 162.0),
 ]
+# How each patient's name is printed on their documents.
+PRINTED_NAMES = {UUID("10000000-0000-0000-0000-000000000006"): "Ольга Петрова"}
 # Caregivers: (id, first, last, phone, dob)
 CAREGIVERS = [
     (UUID("20000000-0000-0000-0000-000000000001"), "Andrei", "Rusu", "+37369100001", datetime.date(1985, 1, 20)),
     (UUID("20000000-0000-0000-0000-000000000002"), "Daniela", "Munteanu", "+37369100002", datetime.date(1990, 9, 5)),
 ]
 
-_P1, _P2, _P3 = (p[0] for p in PATIENTS)
+_P1, _P2, _P3, _P4, _P5, _P6, _P7 = (p[0] for p in PATIENTS)
 _C1, _C2 = (c[0] for c in CAREGIVERS)
 
 # Caregiver links: (id, patient, caregiver_or_None, invited_first, invited_last, invited_phone, status)
@@ -50,6 +63,8 @@ LINKS = [
     (UUID("30000000-0000-0000-0000-000000000002"), _P2, _C2, "Daniela", "Munteanu", "+37369100002", "active"),
     # A pending invite (not yet accepted): caregiver_user_id stays NULL until acceptance.
     (UUID("30000000-0000-0000-0000-000000000003"), _P1, None, "Daniela", "Munteanu", "+37369100002", "pending"),
+    # Daniela also looks after Olga (analyses + prescriptions).
+    (UUID("30000000-0000-0000-0000-000000000004"), _P6, _C2, "Daniela", "Munteanu", "+37369100002", "active"),
 ]
 
 # Per-link permissions: link_id -> [(category, can_view, can_view_original, can_export, can_upload)]
@@ -62,6 +77,10 @@ PERMISSIONS = {
     ],
     LINKS[1][0]: [
         ("prescriptions", True, False, False, False),
+    ],
+    LINKS[3][0]: [
+        ("analyses", True, True, False, False),
+        ("prescriptions", True, True, False, True),
     ],
 }
 
@@ -76,27 +95,33 @@ CONNECTIONS = [
     (UUID("40000000-0000-0000-0000-000000000005"), _P3, "medpark", "user_added", "no_match", None),
 ]
 
-# Self-uploaded documents:
-# (id, patient, uploaded_by, category, document_type, title, mime, ext, date, specialty, issuer, practitioner)
-DOCUMENTS = [
-    (UUID("50000000-0000-0000-0000-000000000001"), _P1, _P1, "certificates", "illness_certificate",
-     "Fitness certificate", "application/pdf", "pdf", datetime.date(2026, 4, 2), "Family Medicine", "Terramed", "Dr. Victor Moraru"),
-    (UUID("50000000-0000-0000-0000-000000000002"), _P1, _P1, "prescriptions", "prescription",
-     "Amoxicillin prescription (self-scanned)", "image/jpeg", "jpg", datetime.date(2026, 5, 11), "General Medicine", None, "Dr. Andrei Rusu"),
-    (UUID("50000000-0000-0000-0000-000000000003"), _P2, _P2, "analyses", "blood_test",
-     "Blood test results (self-scanned)", "application/pdf", "pdf", datetime.date(2026, 5, 20), "Hematology", None, None),
-    (UUID("50000000-0000-0000-0000-000000000004"), _P1, _P1, "diagnoses", "diagnosis_record",
-     "Cardiology diagnosis note", "application/pdf", "pdf", datetime.date(2026, 3, 10), "Cardiology", "IMSP Institutul de Cardiologie", "Dr. Mihai Popa"),
-]
+# Self-uploaded documents (db/seed_documents.py): several per patient, each with its
+# own synthetic original — text PDFs, scanned PDFs, and phone photos of prescriptions
+# and pharmacy receipts.
+DOCUMENTS = catalogue(_P1, _P2, _P3, _P4, _P5, _P6, _P7, _C1)
 
 
 DOCUMENTS_BUCKET = "medvault-documents"
-SAMPLE_FILES = Path(__file__).resolve().parent / "sample_files"
 
 
-def _sample_file(ext: str) -> bytes:
-    """The stand-in original for a seeded document: one sample per file type."""
-    return (SAMPLE_FILES / f"sample.{ext}").read_bytes()
+@functools.cache
+def _document_file(doc_id: UUID) -> bytes:
+    """The rendered original of one seeded document (deterministic per id)."""
+    doc = next(d for d in DOCUMENTS if d.id == doc_id)
+    uid, first, last, _phone, dob, *_ = next(p for p in PATIENTS if p[0] == doc.patient)
+    name = PRINTED_NAMES.get(uid, f"{first} {last}")
+    return doc.render(Patient(name, dob))
+
+
+def _title_ciphertext(title: str) -> tuple[bytes, int]:
+    """The title encrypted like a real upload, so the app can show it. Without
+    METADATA_ENCRYPTION_KEYS it stays a placeholder the app never displays."""
+    try:
+        from app.crypto import metadata as metadata_crypto
+
+        return metadata_crypto.encrypt(title)
+    except Exception:
+        return title.encode(), 0
 
 
 def _load_dotenv() -> None:
@@ -232,11 +257,12 @@ def seed_connections(cur) -> None:
 
 
 def seed_documents(cur) -> None:
-    for did, patient, uploader, category, dtype, title, mime, ext, ddate, specialty, issuer, practitioner in DOCUMENTS:
-        object_key = f"seed/{did}.{ext}"
-        content = _sample_file(ext)
-        # Size and hash describe the sample file uploaded by upload_document_files;
-        # updated on conflict so databases seeded before the files existed match too.
+    for doc in DOCUMENTS:
+        content = _document_file(doc.id)
+        title_ciphertext, key_version = _title_ciphertext(doc.title)
+        # Size and hash describe the file uploaded by upload_document_files. The seed
+        # owns these rows, so a re-run refreshes them (older databases had a shared
+        # sample file and placeholder titles).
         cur.execute(
             """
             INSERT INTO medvault.documents
@@ -244,23 +270,31 @@ def seed_documents(cur) -> None:
                title_ciphertext, metadata_key_version, document_date, specialty,
                issuer_name, practitioner_name, storage_bucket, object_key,
                mime_type, size_bytes, sha256)
-            VALUES (%s, %s, %s, %s, %s, %s, 0, %s, %s, %s, %s,
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
                     %s, %s, %s, %s, %s)
             ON CONFLICT (id) DO UPDATE
-              SET size_bytes = EXCLUDED.size_bytes, sha256 = EXCLUDED.sha256
+              SET category = EXCLUDED.category, document_type = EXCLUDED.document_type,
+                  title_ciphertext = EXCLUDED.title_ciphertext,
+                  metadata_key_version = EXCLUDED.metadata_key_version,
+                  document_date = EXCLUDED.document_date, specialty = EXCLUDED.specialty,
+                  issuer_name = EXCLUDED.issuer_name,
+                  practitioner_name = EXCLUDED.practitioner_name,
+                  object_key = EXCLUDED.object_key, mime_type = EXCLUDED.mime_type,
+                  size_bytes = EXCLUDED.size_bytes, sha256 = EXCLUDED.sha256
             """,
             (
-                str(did), str(patient), str(uploader), category, dtype,
-                psycopg2.Binary(title.encode()),  # placeholder "ciphertext"
-                ddate, specialty, issuer, practitioner,
-                DOCUMENTS_BUCKET, object_key, mime, len(content),
+                str(doc.id), str(doc.patient), str(doc.uploaded_by or doc.patient),
+                doc.category, doc.document_type,
+                psycopg2.Binary(title_ciphertext), key_version,
+                doc.date, doc.specialty, doc.issuer, doc.doctor,
+                DOCUMENTS_BUCKET, doc.object_key, doc.mime, len(content),
                 psycopg2.Binary(hashlib.sha256(content).digest()),
             ),
         )
 
 
 def upload_document_files() -> int:
-    """Store a sample file behind every seeded document (overwrites, so re-runnable)."""
+    """Store the rendered original behind every seeded document (overwrites, so re-runnable)."""
     if not os.environ.get("MINIO_ENDPOINT"):
         print("  MINIO_ENDPOINT not set: seeded documents have no files to open.")
         return 0
@@ -278,11 +312,11 @@ def upload_document_files() -> int:
                 raise SystemExit(f"MinIO is unreachable, sample files not uploaded: {error}")
             time.sleep(2)
 
-    for did, _patient, _uploader, _category, _dtype, _title, mime, ext, *_rest in DOCUMENTS:
-        content = _sample_file(ext)
+    for doc in DOCUMENTS:
+        content = _document_file(doc.id)
         minio.put_object(
-            DOCUMENTS_BUCKET, f"seed/{did}.{ext}", io.BytesIO(content), len(content),
-            content_type=mime,
+            DOCUMENTS_BUCKET, doc.object_key, io.BytesIO(content), len(content),
+            content_type=doc.mime,
         )
     return len(DOCUMENTS)
 
@@ -359,7 +393,7 @@ def main() -> None:
         print(f"  {table:<22} {n}")
     print(f"  {'document files':<22} {upload_document_files()}")
     print(f"  demo password for every account: {DEV_PASSWORD}")
-    print("  patients:  +37369000001..3   caregivers: +37369100001..2")
+    print("  patients:  +37369000001..7   caregivers: +37369100001..2")
 
 
 if __name__ == "__main__":
