@@ -1,6 +1,7 @@
-"""The IDNP is used once and kept nowhere (Epic 5, story 1).
+"""The account's IDNP stays private while it connects institutions (Epic 5, story 1).
 
-Drives both connect routes through the real HTTP stack (middleware, logging,
+The IDNP is stored encrypted on the account at sign-up (migration 0014) and the
+client never sends it when connecting. Drives both connect routes through the real HTTP stack (middleware, logging,
 exception handlers, rate limiting) against the in-process institution mock, and then
 searches everything the backend touched for the IDNP: log records, Redis, database
 statements and rows, audit metadata, and the responses. The only place it may
@@ -25,6 +26,7 @@ from institution_mock.app import ACCESS_LOG, RUNTIME
 from institution_mock.app import app as mock_app
 from tests.test_auth_otp import FakeRedis as CounterRedis
 from tests.test_institution_oauth_client import (
+    DEV_IDNP,
     USER_ID,
     FakeDB,
     FakeRedis as StateRedis,
@@ -33,7 +35,8 @@ from tests.test_institution_oauth_client import (
 
 integration = importlib.import_module("app.institutions.router")
 
-IDNP = "2009876543210"
+# The signed-in account's own IDNP, stored encrypted (see FakeDB.user).
+IDNP = DEV_IDNP
 
 
 class RecordingDB(FakeDB):
@@ -79,7 +82,7 @@ def _dump(record: logging.LogRecord) -> str:
     return "\n".join(text)
 
 
-class IdnpNeverKeptTests(unittest.TestCase):
+class IdnpPrivacyTests(unittest.TestCase):
     def setUp(self):
         for collection in RUNTIME.values():
             collection.clear()
@@ -179,7 +182,7 @@ class IdnpNeverKeptTests(unittest.TestCase):
 
         response = self.post(
             f"/api/v1/institutions/{institution.id}/connect",
-            {"idnp": IDNP, "consent_text_version": "2026-10"},
+            {"consent_text_version": "2026-10"},
         )
 
         self.assertEqual(response.status_code, 200, response.text)
@@ -194,7 +197,7 @@ class IdnpNeverKeptTests(unittest.TestCase):
 
         response = self.post(
             "/api/v1/institutions/connect",
-            {"idnp": IDNP, "consent_text_version": "2026-10"},
+            {"consent_text_version": "2026-10"},
         )
 
         self.assertEqual(response.status_code, 200, response.text)
@@ -203,18 +206,20 @@ class IdnpNeverKeptTests(unittest.TestCase):
         self.assert_kept_nowhere(response)
         self.assert_only_sent_in_pars([reachable, unreachable])
 
-    def test_malformed_idnp_is_not_echoed_or_sent(self):
-        self.use_db(RecordingDB())
-        malformed = IDNP + "1"
+    def test_an_idnp_sent_by_the_client_is_rejected_not_echoed_or_sent(self):
+        institution = make_institution("imsp-scr-t-mosneaga")
+        self.use_db(RecordingDB(institution, None))
+        someone_else = "0549206992192"
 
-        response = self.post(
+        for path in (
             "/api/v1/institutions/connect",
-            {"idnp": malformed, "consent_text_version": "2026-10"},
-        )
-
-        self.assertEqual(response.status_code, 422)
-        self.assertNotIn(malformed, response.text)
-        self.assert_kept_nowhere(response)
+            f"/api/v1/institutions/{institution.id}/connect",
+        ):
+            response = self.post(
+                path, {"idnp": someone_else, "consent_text_version": "2026-10"}
+            )
+            self.assertEqual(response.status_code, 422, path)
+            self.assertNotIn(someone_else, response.text)
         self.assertEqual(self.outbound.requests, [])
 
     def test_rate_limited_connect_sends_nothing(self):
@@ -226,7 +231,7 @@ class IdnpNeverKeptTests(unittest.TestCase):
 
         response = self.post(
             "/api/v1/institutions/connect",
-            {"idnp": IDNP, "consent_text_version": "2026-10"},
+            {"consent_text_version": "2026-10"},
         )
 
         self.assertEqual(response.status_code, 429)
