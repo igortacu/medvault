@@ -14,11 +14,17 @@ x-backend-env: &backend-env
   # The backend calls the mock by its container name; the browser is sent to localhost.
   INSTITUTION_MOCK_BASE_URL: http://institution-mock:8001
   INSTITUTION_MOCK_PUBLIC_URL: http://localhost:8001
-  # Sign-in codes go to Mailpit; read them at http://localhost:8025.
+  # Sign-in codes go to Mailpit (read them at http://localhost:8025) unless .env names a
+  # real mail server in SMTP_HOST (Gmail, Mail.ru...); SMTP_USERNAME, SMTP_PASSWORD and
+  # EMAIL_FROM then come from .env as well.
   EMAIL_PROVIDER: smtp
-  SMTP_HOST: mailpit
-  SMTP_PORT: "1025"
-  SMTP_STARTTLS: "false"
+  SMTP_HOST: ${SMTP_HOST:-mailpit}
+  SMTP_PORT: ${SMTP_PORT:-1025}
+  SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+  SMTP_USE_TLS: ${SMTP_USE_TLS:-false}
+  # Demo: an account created with "Sign up with OK" starts with ~11 synthetic documents
+  # (app/auth/demo_vault.py). Never active when APP_ENV=production.
+  DEMO_STARTER_DOCUMENTS: ${DEMO_STARTER_DOCUMENTS:-true}
 
 services:
   db:
