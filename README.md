@@ -43,9 +43,22 @@ in [demo/ocr](demo/ocr/README.md); the engine choice is backed by
 [experiments/ocr_benchmark](experiments/ocr_benchmark/README.md).
 
 **Sign-in codes** are emailed to the account's address. In Docker every email lands in
-Mailpit, http://localhost:8025 (demo accounts use `first.last@example.com`). Running the
-backend without Docker, `EMAIL_PROVIDER=mock` keeps them in Redis instead, readable at
+Mailpit, http://localhost:8025 (demo accounts use `first.last@example.com`). To send
+them to real inboxes instead, fill in the Gmail or Mail.ru block in `.env` (see
+`.env.example`; both need an app password, not your normal one) and run
+`docker compose up -d backend`. Running the backend without Docker, `EMAIL_PROVIDER=mock` keeps them in Redis instead, readable at
 http://localhost:8000/api/v1/dev/email/maria.rusu@example.com (put in the address you used).
+
+**Sign in with OK (Odnoklassniki):** the OK button is on the start screen and the
+sign-in page. A new OK user lands on the sign-up form pre-filled from OK, adds phone, email,
+IDNP and a password, and goes straight in, linked to OK (no emailed code; in Docker
+the new account also gets 11 synthetic demo documents); an existing user can link OK under *Profile → Linked
+accounts*. Signing in with OK takes you straight in, with no password and no emailed
+code (OK has already checked who you are). Out of the box `OK_PROVIDER=mock` shows a stand-in consent page
+where you type any numeric OK id; set `OK_PROVIDER=live` and the `OK_APP_*` keys in
+`.env` to use a real app registered on ok.ru. See
+[the flow](docs/architecture/flow_login_ok.md). To try it without an OK account, follow
+[docs/TESTING_OK_SIGNIN.md](docs/TESTING_OK_SIGNIN.md).
 
 Useful commands:
 
