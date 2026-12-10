@@ -2,8 +2,10 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/Button.tsx';
 import { AuthLayout } from './AuthLayout.tsx';
+import { ExternalSignIn } from './ExternalSignIn.tsx';
 
-/** First screen for a browser without a session: choose sign-in or sign-up. */
+/** First screen for a browser without a session: sign in, sign up, or use OK
+ * (which signs in a linked account, or starts a pre-filled sign-up). */
 function Welcome() {
   const navigate = useNavigate();
   const { t } = useTranslation('auth');
@@ -20,6 +22,7 @@ function Welcome() {
         >
           {t('createAccount')}
         </Button>
+        <ExternalSignIn />
       </div>
     </AuthLayout>
   );

@@ -31,5 +31,29 @@
   },
   "idnp": "IDNP",
   "idnpHint": "Introdus la înregistrare, nu poate fi schimbat. Afișat parțial pentru confidențialitate.",
-  "idnpMissing": "Acest cont nu are IDNP."
+  "idnpMissing": "Acest cont nu are IDNP.",
+  "linked": {
+    "title": "Conturi asociate",
+    "description": "Conectați-vă cu un cont pe care îl folosiți deja, fără parolă și fără cod prin e-mail. MedVault păstrează doar identificatorul lui.",
+    "provider": {
+      "ok": "OK (Odnoklassniki)"
+    },
+    "linkedOn": "Asociat la {{date}}",
+    "notLinked": "Neasociat",
+    "link": "Asociază",
+    "unlink": "Dezasociază",
+    "unlinked": "Contul a fost dezasociat.",
+    "linkFailed": "Asocierea nu a putut începe. Vă rugăm să încercați din nou.",
+    "unlinkFailed": "Contul nu a putut fi dezasociat. Vă rugăm să încercați din nou.",
+    "result": {
+      "expired": "Conectarea cu OK a durat prea mult. Vă rugăm să încercați din nou.",
+      "cancelled": "Conectarea cu OK a fost anulată.",
+      "error": "Conectarea cu OK nu a reușit. Vă rugăm să încercați din nou.",
+      "not_linked": "Acest cont OK nu este asociat cu un cont MedVault. Conectați-vă cu telefonul, apoi asociați-l din profil.",
+      "locked": "Prea multe încercări. Vă rugăm să încercați mai târziu.",
+      "linked": "Contul OK a fost asociat.",
+      "taken": "Acest cont OK este deja asociat cu alt cont MedVault.",
+      "already_linked": "Contul dvs. are deja un cont OK asociat."
+    }
+  }
 }

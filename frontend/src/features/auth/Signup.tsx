@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { IdCard, Mail, Phone } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -9,6 +9,7 @@ import {
   type Challenge,
 } from '../../api/authService.ts';
 import { ApiError } from '../../api/errors.ts';
+import { identityApi, readSignupReturn } from '../../api/identityService.ts';
 import i18n from '../../i18n';
 import { Button } from '../../components/Button.tsx';
 import { FormField } from '../../components/Formfield.tsx';
@@ -16,6 +17,7 @@ import { Input } from '../../components/Input.tsx';
 import { useDatasetStore } from '../../store/datasetStore.ts';
 import { AuthLayout } from './AuthLayout.tsx';
 import { CodeStep } from './CodeStep.tsx';
+import { OkMark } from './ExternalSignIn.tsx';
 import { PasswordInput } from './PasswordInput.tsx';
 import { PasswordStrength } from './PasswordStrength.tsx';
 import { passwordChecks } from './passwordRules.ts';
@@ -66,9 +68,18 @@ function validate(form: Form): Partial<Record<FieldName, string>> {
   ) as Partial<Record<FieldName, string>>;
 }
 
+type OkStatus = 'none' | 'loading' | 'ready' | 'expired';
+
 function Signup() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { t } = useTranslation('auth');
+  // Back from OK with an OK account that has no MedVault account yet: the fragment
+  // holds a pending sign-up token. Read once; the effect below clears the URL.
+  const [okToken, setOkToken] = useState(() => readSignupReturn(location.hash));
+  const [okStatus, setOkStatus] = useState<OkStatus>(() =>
+    okToken ? 'loading' : 'none'
+  );
   const [form, setForm] = useState<Form>({
     first_name: '',
     last_name: '',
@@ -89,6 +100,37 @@ function Signup() {
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [challenge, setChallenge] = useState<Challenge | null>(null);
+
+  useEffect(() => {
+    if (location.hash) navigate('/signup', { replace: true });
+  }, [location.hash, navigate]);
+
+  // Pre-fill what OK shared; anything the user already typed wins.
+  useEffect(() => {
+    if (!okToken) return;
+    let alive = true;
+    identityApi
+      .pendingSignup(okToken)
+      .then((prefill) => {
+        if (!alive) return;
+        if (!prefill) {
+          setOkToken(null);
+          setOkStatus('expired');
+          return;
+        }
+        setForm((f) => ({
+          ...f,
+          first_name: f.first_name || prefill.firstName || '',
+          last_name: f.last_name || prefill.lastName || '',
+          date_of_birth: f.date_of_birth || prefill.dateOfBirth || '',
+        }));
+        setOkStatus('ready');
+      })
+      .catch(() => alive && setOkStatus('ready'));
+    return () => {
+      alive = false;
+    };
+  }, [okToken]);
 
   const clientErrors = validate(form);
   // A backend message wins until the user edits that field; client checks show
@@ -122,24 +164,35 @@ function Signup() {
 
     setIsSubmitting(true);
     try {
-      setChallenge(
-        await authApi.signup({
-          firstName: form.first_name.trim(),
-          lastName: form.last_name.trim(),
-          phone: normalizePhone(form.phone)!,
-          email: normalizeEmail(form.email)!,
-          dateOfBirth: form.date_of_birth,
-          idnp: normalizeIdnp(form.idnp),
-          password: form.password,
-        })
-      );
+      const result = await authApi.signup({
+        firstName: form.first_name.trim(),
+        lastName: form.last_name.trim(),
+        phone: normalizePhone(form.phone)!,
+        email: normalizeEmail(form.email)!,
+        dateOfBirth: form.date_of_birth,
+        idnp: normalizeIdnp(form.idnp),
+        password: form.password,
+        externalSignup: okToken ?? undefined,
+      });
+      if (result.user) {
+        // Started with OK: signed in already, no code to enter.
+        useDatasetStore.setState({ needsLogin: false });
+        navigate('/profile', { replace: true });
+        return;
+      }
+      setChallenge(result.challenge);
     } catch (err) {
-      if (err instanceof FieldErrors) {
+      if (err instanceof FieldErrors && err.errors.external_signup) {
+        // The OK hand-off expired: the form can still be sent without it.
+        setOkToken(null);
+        setOkStatus('expired');
+      } else if (err instanceof FieldErrors) {
         setServerErrors(err.errors as Partial<Record<FieldName, string>>);
       } else if (err instanceof RateLimited) {
         setFormError(t('error.tooManyAttempts'));
       } else if (err instanceof ApiError && err.status === 409) {
-        setFormError(t('signup.conflict'));
+        // Only a sign-up started with OK says plainly that the details are taken.
+        setFormError(t(okToken ? 'signup.ok.taken' : 'signup.conflict'));
       } else {
         setFormError(t('signup.failed'));
       }
@@ -169,6 +222,23 @@ function Signup() {
   return (
     <AuthLayout subtitle={t('signup.subtitle')}>
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
+        {okStatus === 'ready' && (
+          <div className="flex gap-3 rounded-card bg-primary-50 p-4 text-sm text-ink-600">
+            <OkMark size={24} />
+            <div className="space-y-1">
+              <p className="font-medium text-ink-900">{t('signup.ok.title')}</p>
+              <p>{t('signup.ok.text')}</p>
+              <p className="text-xs text-ink-400">
+                {t('signup.ok.haveAccount')}
+              </p>
+            </div>
+          </div>
+        )}
+        {okStatus === 'expired' && (
+          <p role="alert" className="text-sm text-coral-500">
+            {t('signup.ok.expired')}
+          </p>
+        )}
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-3">
           <FormField
             label={t('field.firstName')}
@@ -205,7 +275,7 @@ function Signup() {
         <FormField
           label={t('field.email')}
           error={errorFor('email')}
-          hint={t('signup.emailHint')}
+          hint={t(okToken ? 'signup.ok.emailHint' : 'signup.emailHint')}
           required
         >
           <Input

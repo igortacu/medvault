@@ -33,6 +33,8 @@ export interface SignupInput {
   /** 13 digits; stored encrypted and used to find the patient's hospital records. */
   idnp: string;
   password: string;
+  /** Pending "sign up with OK" token: links that OK account once the email is confirmed. */
+  externalSignup?: string;
 }
 
 /** Field-level validation failures from the backend (HTTP 422). */
@@ -101,10 +103,16 @@ async function mockVerify(code: string): Promise<User> {
   return mockDataService.getCurrentUser();
 }
 
+/** A sign-up started with OK signs in at once (the backend sets the session
+ * cookie and returns the user); any other sign-up continues with an emailed code. */
+export type SignupResult =
+  | { challenge: Challenge; user?: undefined }
+  | { user: User; challenge?: undefined };
+
 export interface AuthApi {
   login(phone: string, password: string): Promise<Challenge>;
   verifyLogin(challengeId: string, code: string): Promise<User>;
-  signup(input: SignupInput): Promise<Challenge>;
+  signup(input: SignupInput): Promise<SignupResult>;
   verifySignup(challengeId: string, code: string): Promise<User>;
   resendCode(challengeId: string): Promise<Challenge>;
   requestPasswordReset(phone: string): Promise<Challenge>;
@@ -120,17 +128,19 @@ const realAuthApi: AuthApi = {
     post<User>('/auth/login/verify', { challenge_id: challengeId, code }),
 
   async signup(input) {
-    return toChallenge(
-      await post('/auth/signup', {
-        first_name: input.firstName,
-        last_name: input.lastName,
-        phone: input.phone,
-        email: input.email,
-        date_of_birth: input.dateOfBirth,
-        idnp: input.idnp,
-        password: input.password,
-      })
-    );
+    const res = await post<WireChallenge | User>('/auth/signup', {
+      first_name: input.firstName,
+      last_name: input.lastName,
+      phone: input.phone,
+      email: input.email,
+      date_of_birth: input.dateOfBirth,
+      idnp: input.idnp,
+      password: input.password,
+      external_signup: input.externalSignup,
+    });
+    return 'challenge_id' in res
+      ? { challenge: toChallenge(res) }
+      : { user: res };
   },
   verifySignup: (challengeId, code) =>
     post<User>('/auth/signup/verify', { challenge_id: challengeId, code }),
@@ -168,7 +178,7 @@ const mockAuthApi: AuthApi = {
     return mockChallenge;
   },
   verifyLogin: (_id, code) => mockVerify(code),
-  signup: async () => mockChallenge,
+  signup: async () => ({ challenge: mockChallenge }),
   verifySignup: (_id, code) => mockVerify(code),
   resendCode: async () => mockChallenge,
   async requestPasswordReset(phone) {

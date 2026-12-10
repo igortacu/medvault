@@ -13,6 +13,7 @@ import type { PatientProfile } from '../../api/types.ts';
 import { ExportPanel } from '../exports/ExportPanel.tsx';
 import { Button } from '../../components/Button.tsx';
 import { MeasurementsForm } from './MeasurementsForm.tsx';
+import { LinkedAccounts } from './LinkedAccounts.tsx';
 
 const STATUS_VARIANT = {
   active: 'success',
@@ -215,6 +216,8 @@ function Profile() {
             idnpMasked={currentUser.idnp_masked ?? null}
           />
         ))}
+
+      <LinkedAccounts />
 
       <ExportPanel patientId={currentUser.id} />
     </div>

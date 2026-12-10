@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Lock, Phone } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { authApi, type Challenge } from '../../api/authService.ts';
 import { isUnauthorized } from '../../api/errors.ts';
+import { readLoginReturn } from '../../api/identityService.ts';
 import { Button } from '../../components/Button.tsx';
 import { CooldownNotice } from '../../components/CooldownNotice.tsx';
 import { FormField } from '../../components/Formfield.tsx';
@@ -12,16 +13,29 @@ import { useCooldown } from '../../hooks/useCooldown.ts';
 import { useDatasetStore } from '../../store/datasetStore.ts';
 import { AuthLayout } from './AuthLayout.tsx';
 import { CodeStep } from './CodeStep.tsx';
+import { ExternalSignIn } from './ExternalSignIn.tsx';
 
 function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { t } = useTranslation('auth');
+  // Back from "Sign in with OK": the fragment holds the code challenge, or why
+  // the round trip stopped. Read once; the effect below clears it from the URL.
+  const [fromProvider] = useState(() => readLoginReturn(location.hash));
   const [phone, setPhone] = useState('+373');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() =>
+    fromProvider.result ? t(`external.result.${fromProvider.result}`) : null
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [challenge, setChallenge] = useState<Challenge | null>(null);
+  const [challenge, setChallenge] = useState<Challenge | null>(
+    fromProvider.challenge
+  );
   const cooldown = useCooldown();
+
+  useEffect(() => {
+    if (location.hash) navigate('/login', { replace: true });
+  }, [location.hash, navigate]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -103,6 +117,8 @@ function Login() {
         >
           {t('continue')}
         </Button>
+
+        <ExternalSignIn disabled={cooldown.active} />
 
         <div className="flex justify-between text-sm">
           <Link

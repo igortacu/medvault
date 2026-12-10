@@ -31,5 +31,29 @@
   },
   "idnp": "IDNP",
   "idnpHint": "Given at sign-up and can't be changed. Shown partly hidden for your privacy.",
-  "idnpMissing": "No IDNP on this account."
+  "idnpMissing": "No IDNP on this account.",
+  "linked": {
+    "title": "Linked accounts",
+    "description": "Sign in with an account you already use, without a password or an emailed code. MedVault keeps only its ID.",
+    "provider": {
+      "ok": "OK (Odnoklassniki)"
+    },
+    "linkedOn": "Linked on {{date}}",
+    "notLinked": "Not linked",
+    "link": "Link",
+    "unlink": "Unlink",
+    "unlinked": "Account unlinked.",
+    "linkFailed": "Couldn't start linking. Please try again.",
+    "unlinkFailed": "Couldn't unlink the account. Please try again.",
+    "result": {
+      "expired": "Signing in with OK took too long. Please try again.",
+      "cancelled": "Signing in with OK was cancelled.",
+      "error": "Couldn't finish signing in with OK. Please try again.",
+      "not_linked": "This OK account isn't linked to a MedVault account. Sign in with your phone, then link it from your profile.",
+      "locked": "Too many attempts. Please try again later.",
+      "linked": "Your OK account is now linked.",
+      "taken": "This OK account is already linked to another MedVault account.",
+      "already_linked": "An OK account is already linked to your account."
+    }
+  }
 }
