@@ -1,7 +1,9 @@
 """Authentication (Epic 1): sign-up, two-step sign-in, password reset, logout.
 
 Every sign-in and sign-up ends with a one-time code sent to the account's email
-(D15, migration 0013): credentials alone never produce a session. Sign-in stays
+(D15, migration 0013): credentials alone never produce a session. The exceptions are
+the "Sign in with OK" paths (oauth_router.py): OK's own sign-in stands in for the
+code, and a sign-up started with OK is activated without it (migration 0018). Sign-in stays
 phone + password; the code proves control of the email. Flows hand the client an
 opaque `challenge_id` between "code sent" and "code entered" (see challenges.py). Pre-auth DB access goes through the
 SECURITY DEFINER functions `auth_*`, since no app.current_user_id exists yet.
@@ -23,7 +25,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select, text
 
 from app.audit.logger import write_audit_log
-from app.auth import challenges, idnp, mailer, sessions, throttle, validation
+from app.auth import (
+    challenges, demo_vault, idnp, mailer, oauth_router, sessions, throttle, validation,
+)
 from app.auth.dependencies import RequestContext, get_request_context
 from app.database import get_session_factory, redis_client
 from app.models.user import User
@@ -58,6 +62,10 @@ class SignupRequest(BaseModel):
     date_of_birth: date
     password: str = Field(max_length=validation.PASSWORD_MAX * 2)
     idnp: str = Field(max_length=32)
+    # Set when the sign-up started with "Sign in with OK" (oauth_router, "Sign up with
+    # OK"): the new account is linked to that OK account, at once, or once its email
+    # is confirmed when OK_SIGNUP_EMAIL_CODE=true.
+    external_signup: str | None = Field(default=None, max_length=64)
 
 
 class LoginRequest(BaseModel):
@@ -197,10 +205,20 @@ def _field_errors(errors: dict[str, str]) -> HTTPException:
 
 
 # --- Sign up ------------------------------------------------------------------
+SIGNUP_TAKEN = "An account with this phone, email or IDNP already exists."
+
+
 @router.post(
-    "/auth/signup", response_model=ChallengeResponse, status_code=status.HTTP_201_CREATED
+    "/auth/signup",
+    response_model=ChallengeResponse | CurrentUser,
+    status_code=status.HTTP_201_CREATED,
 )
-async def signup(body: SignupRequest, request: Request) -> ChallengeResponse:
+async def signup(
+    body: SignupRequest, request: Request, response: Response
+) -> ChallengeResponse | CurrentUser:
+    """Phone + password sign-up answers with a code challenge (finished by
+    /auth/signup/verify). A sign-up started with OK answers with the signed-in user
+    and a session cookie instead, unless OK_SIGNUP_EMAIL_CODE=true."""
     await throttle.hit(f"auth:signup:{_client_ip(request)}", limit=10, window_seconds=3600)
 
     clean, errors = validation.collect_errors(
@@ -216,6 +234,13 @@ async def signup(body: SignupRequest, request: Request) -> ChallengeResponse:
     )
     if errors:
         raise _field_errors(errors)
+
+    pending = None
+    if body.external_signup:
+        # Single use, consumed only once the form itself is valid.
+        pending = await oauth_router.take_pending_signup(body.external_signup)
+        if pending is None:
+            raise _field_errors({"external_signup": "expired"})
 
     password_hash = await run_in_threadpool(_hasher.hash, clean["password"])
     idnp_ciphertext, idnp_key_version = idnp.encrypt(clean["idnp"])
@@ -242,6 +267,11 @@ async def signup(body: SignupRequest, request: Request) -> ChallengeResponse:
         ).scalar_one()
         await db.commit()
 
+    if pending and not oauth_router.signup_needs_email_code():
+        return await _finish_external_signup(
+            user_id, clean, pending, body.external_signup, response
+        )
+
     sent_to = mailer.mask(clean["email"])
     if user_id is None:
         # The phone, the email or the IDNP belongs to an active account. Answer exactly
@@ -254,11 +284,44 @@ async def signup(body: SignupRequest, request: Request) -> ChallengeResponse:
         )
 
     await _audit("auth.signup", "success", str(user_id))
+    if pending:
+        await oauth_router.remember_link_after_signup(str(user_id), pending)
     # Background send: a free identity (email) and a taken one (decoy) take the same time.
     challenge_id = await challenges.start(
         "signup", clean["phone"], str(user_id), clean["email"], send=_send_in_background
     )
     return ChallengeResponse(challenge_id=challenge_id, sent_to=sent_to)
+
+
+async def _finish_external_signup(
+    user_id, clean: dict, pending: dict, token: str, response: Response
+) -> CurrentUser:
+    """Sign-up started with OK, no emailed code: activate the account (its email
+    stays unverified, see migration 0018), link the OK account and sign in.
+
+    There is no code step to hide behind here, so a taken phone, email or IDNP gets
+    a plain 409 instead of the decoy challenge. Accepted trade-off: someone signed
+    in to OK can learn that an identifier is registered, at the same rate limit as
+    sign-up (10 per hour per IP)."""
+    provider = pending["provider"]
+    if user_id is None:
+        await _audit("auth.signup", "denied", metadata={"provider": provider})
+        await oauth_router.restore_pending_signup(token, pending)
+        raise HTTPException(status.HTTP_409_CONFLICT, SIGNUP_TAKEN)
+    user_id = str(user_id)
+    async with get_session_factory()() as db:
+        await db.execute(
+            text("SELECT medvault.auth_activate_external_user(CAST(:id AS uuid))"),
+            {"id": user_id},
+        )
+        await db.commit()
+    await _audit("auth.signup_external", "success", user_id, {"provider": provider})
+    await oauth_router.link_new_account(user_id, provider, pending["subject"])
+    await demo_vault.fill_new_account(
+        user_id, clean["first_name"], clean["last_name"], clean["date_of_birth"]
+    )
+    await _open_session(response, user_id)
+    return await _current_user(user_id)
 
 
 @router.post("/auth/signup/verify", response_model=CurrentUser)
@@ -274,6 +337,7 @@ async def signup_verify(
         )
         await db.commit()
     await _audit("auth.email_verified", "success", user_id)
+    await oauth_router.link_after_signup(user_id)
     await _open_session(response, user_id)
     return await _current_user(user_id)
 

@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from fastapi import HTTPException, Response
 from pydantic import ValidationError
 
-from app.auth import challenges, dependencies, mailer, sessions, throttle, validation
+from app.auth import challenges, dependencies, mailer, oauth_router, sessions, throttle, validation
 from app.auth import idnp as idnp_store
 from app.auth import router as auth_router
 from app.security import rate_limit
@@ -117,7 +117,9 @@ class RedisCase(unittest.TestCase):
         os.environ.pop("EMAIL_PROVIDER", None)
         os.environ.pop("ENABLE_DEV_EMAIL_OUTBOX", None)
         self._saved = []
-        for mod in (challenges, sessions, throttle, mailer, auth_router, dependencies, rate_limit):
+        for mod in (
+            challenges, sessions, throttle, mailer, auth_router, dependencies, rate_limit, oauth_router
+        ):
             self._saved.append((mod, mod.redis_client))
             mod.redis_client = self.redis
 
@@ -619,7 +621,9 @@ class SignupFlowTests(AuthFlowCase):
         use_test_metadata_keys()
 
     def signup(self, **over):
-        return auth_router.signup(auth_router.SignupRequest(**{**self.BODY, **over}), REQ)
+        return auth_router.signup(
+            auth_router.SignupRequest(**{**self.BODY, **over}), REQ, Response()
+        )
 
     def test_free_identity_gets_a_real_challenge_and_an_email(self):
         async def main():

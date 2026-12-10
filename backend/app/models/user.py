@@ -44,6 +44,9 @@ class User(Base):
     # Set for accounts verified by SMS before the switch to emailed codes (0013).
     phone_verified_at: Mapped[datetime.datetime | None] = mapped_column(TIMESTAMP(timezone=True))
     email_verified_at: Mapped[datetime.datetime | None] = mapped_column(TIMESTAMP(timezone=True))
+    # Set when "Sign in with OK" stood in for the emailed code at sign-up (0018); the
+    # email of such an account is not proven.
+    external_verified_at: Mapped[datetime.datetime | None] = mapped_column(TIMESTAMP(timezone=True))
     password_changed_at: Mapped[datetime.datetime] = mapped_column(
         TIMESTAMP(timezone=True), nullable=False, server_default=text("now()")
     )
@@ -74,7 +77,8 @@ class User(Base):
             name="users_dob_range",
         ),
         CheckConstraint(
-            "status = 'pending_verification' OR email_verified_at IS NOT NULL",
+            "status = 'pending_verification' OR email_verified_at IS NOT NULL "
+            "OR external_verified_at IS NOT NULL",
             name="users_verified_consistency",
         ),
     )

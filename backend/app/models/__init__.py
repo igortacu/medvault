@@ -8,6 +8,7 @@ from .base import Base, metadata
 from .caregiver import CaregiverLink, CaregiverPermission
 from .document import Document
 from .export import DataExport
+from .identity import UserIdentity
 from .institution import Institution, InstitutionConnection
 from .user import PatientProfile, User
 
@@ -16,6 +17,7 @@ __all__ = [
     "metadata",
     "User",
     "PatientProfile",
+    "UserIdentity",
     "Institution",
     "InstitutionConnection",
     "CaregiverLink",

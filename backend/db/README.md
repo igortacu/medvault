@@ -72,6 +72,13 @@ in memory, so seeded connections hold placeholder tokens; to see real records,
 connect through the app with IDNP `2001234567890` (Maria) or `0798727493313` (Martin).
 Elena has a `no_match` connection.
 
+## Starter documents for new OK accounts
+
+Not part of this script: with `DEMO_STARTER_DOCUMENTS=true` (on by default in
+docker-compose, never when `APP_ENV=production`), an account created through *Sign up
+with OK* gets 11 synthetic documents right away, in every tab, printed with its own
+name and birth date (`starter_documents.py`, stored by `app/auth/demo_vault.py`).
+
 ## Seeded documents
 
 46 self-uploaded documents across all eight patients (`seed_documents.py`), 5–8 each,

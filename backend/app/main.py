@@ -22,6 +22,8 @@ from app.documents import (
 )
 from app.auth.router import router as auth_router
 from app.auth.mailer import dev_router as email_dev_router, mock_enabled as email_mock_enabled
+from app.auth import oauth as external_auth
+from app.auth.oauth_router import dev_router as oauth_dev_router, router as oauth_router
 from app.caregivers.router import router as caregivers_router
 from app.documents import router as documents_router
 from app.exports import router as exports_router
@@ -58,6 +60,7 @@ def create_app() -> FastAPI:
     # and API clients such as Postman call the very same URLs.
     routers = [
         auth_router,
+        oauth_router,
         documents_router.router,
         diagnostics.router,
         prescriptions.router,
@@ -72,6 +75,8 @@ def create_app() -> FastAPI:
     ]
     if email_mock_enabled():
         routers.append(email_dev_router)
+    if external_auth.mock_enabled():
+        routers.append(oauth_dev_router)
     for router in routers:
         app.include_router(router, prefix=API_PREFIX)
 
