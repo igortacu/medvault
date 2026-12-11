@@ -243,6 +243,7 @@ class GoogleLoginTests(GoogleCase):
                                 "last_name": "Lupu"})
         _, location = self.google_callback(self.start_google_login()[1], code=code)
         self.assertEqual(location.path, "/signup")
+        self.assertEqual(self.fragment(location)["provider"], "google")
         prefill = run(oauth_router.pending_signup(self.fragment(location)["oauth_signup"], REQ))
         self.assertEqual(
             (prefill.provider, prefill.first_name, prefill.last_name, prefill.date_of_birth),

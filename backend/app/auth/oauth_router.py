@@ -150,10 +150,9 @@ def _to_login(provider: str | None = None, **fragment: str) -> RedirectResponse:
     return RedirectResponse(f"{FRONTEND_URL}/login#{urlencode(fragment)}", status_code=302)
 
 
-def _to_signup(token: str) -> RedirectResponse:
-    return RedirectResponse(
-        f"{FRONTEND_URL}/signup#{urlencode({'oauth_signup': token})}", status_code=302
-    )
+def _to_signup(token: str, provider: str) -> RedirectResponse:
+    fragment = urlencode({"oauth_signup": token, "provider": provider})
+    return RedirectResponse(f"{FRONTEND_URL}/signup#{fragment}", status_code=302)
 
 
 def _to_profile(result: str, provider: str | None = None) -> RedirectResponse:
@@ -328,7 +327,7 @@ async def _finish_login(provider: str, profile: oauth.ExternalProfile, ip: str):
         # A new face: carry the OK account to the sign-up form.
         token = await _start_pending_signup(provider, profile)
         await _audit("auth.signup_external_started", "success", None, provider)
-        return _to_signup(token)
+        return _to_signup(token, provider)
     if str(row.status) != "active":
         await _audit("auth.login", "failure", None, provider)
         return _to_login(provider, oauth="not_linked")
