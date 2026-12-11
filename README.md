@@ -60,6 +60,12 @@ where you type any numeric OK id; set `OK_PROVIDER=live` and the `OK_APP_*` keys
 [the flow](docs/architecture/flow_login_ok.md). To try it without an OK account, follow
 [docs/TESTING_OK_SIGNIN.md](docs/TESTING_OK_SIGNIN.md).
 
+**Sign in with Google** works the same way, next to the OK button, with its own
+settings: `GOOGLE_PROVIDER=mock` (default) shows a stand-in Google page; set
+`GOOGLE_PROVIDER=live`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to use a real
+Google OAuth client. `OAUTH_PROVIDERS=ok,google` turns both buttons on. See
+[the Google flow](docs/architecture/flow_login_google.md).
+
 Useful commands:
 
 ```bash
