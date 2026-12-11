@@ -26,7 +26,11 @@ the signed REST call `users.getCurrentUser`:
 
 OK does not support PKCE, so the authorization code is protected by the one-time
 `state` (oauth_router.py) and by the client secret, which never leaves the server.
-Google (GoogleProvider, below) is OpenID Connect with PKCE.
+Google (GoogleProvider, below) is OpenID Connect with PKCE. GOOGLE_PROVIDER=mock
+(default) serves its own stand-in page at `/api/v1/dev/oauth/google/authorize`;
+GOOGLE_PROVIDER=live needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (a "Web
+application" OAuth client in Google Cloud) and GOOGLE_REDIRECT_URI, registered with
+that client. The scope is `openid profile`: the user id (`sub`) and names, no email.
 """
 import base64
 import binascii
@@ -34,6 +38,7 @@ import hashlib
 import json
 import os
 import re
+import time
 from dataclasses import dataclass
 from datetime import date
 from typing import Protocol
@@ -43,7 +48,7 @@ import httpx
 
 OK = "ok"
 GOOGLE = "google"
-KNOWN_PROVIDERS = (OK,)
+KNOWN_PROVIDERS = (OK, GOOGLE)
 _SUBJECT_RES = {
     # OK uids are numeric; mock ones too, so a typo in the dev page cannot reach the DB.
     OK: re.compile(r"^[0-9]{1,32}$"),
@@ -213,6 +218,120 @@ class OkProvider:
         return _profile(user)
 
 
+GOOGLE_ISSUERS = ("https://accounts.google.com", "accounts.google.com")
+# Clock difference tolerated when checking the ID token's lifetime.
+_ID_TOKEN_LEEWAY = 60
+
+
+def _b64url_json(part: str) -> dict:
+    raw = base64.urlsafe_b64decode(part + "=" * (-len(part) % 4))
+    value = json.loads(raw)
+    if not isinstance(value, dict):
+        raise ValueError("not a JSON object")
+    return value
+
+
+def id_token_claims(id_token: str, client_id: str, issuers: tuple[str, ...]) -> dict:
+    """The claims of an ID token received straight from the provider's token endpoint.
+
+    The signature is not checked: OpenID Connect Core 3.1.3.7 (6) lets the TLS
+    connection to the token endpoint, which this server made itself with the client
+    secret, stand in for it. What is checked is that the token is meant for this
+    client (aud, azp), comes from the expected issuer and is still valid."""
+    try:
+        _, payload, _ = id_token.split(".")
+        claims = _b64url_json(payload)
+    except (ValueError, binascii.Error):
+        raise OAuthError("unreadable ID token") from None
+    if claims.get("iss") not in issuers:
+        raise OAuthError("ID token from an unexpected issuer")
+    audience = claims.get("aud")
+    audiences = audience if isinstance(audience, list) else [audience]
+    if client_id not in audiences:
+        raise OAuthError("ID token meant for another client")
+    if claims.get("azp", client_id) != client_id:
+        raise OAuthError("ID token issued to another party")
+    now = time.time()
+    exp, iat = claims.get("exp"), claims.get("iat", now)
+    if not isinstance(exp, (int, float)) or exp + _ID_TOKEN_LEEWAY < now:
+        raise OAuthError("ID token expired")
+    if not isinstance(iat, (int, float)) or iat - _ID_TOKEN_LEEWAY > now:
+        raise OAuthError("ID token issued in the future")
+    return claims
+
+
+@dataclass
+class GoogleProvider:
+    """Sign in with Google: OpenID Connect authorization code flow with PKCE (S256).
+
+    The user id is the ID token's `sub`; given_name and family_name pre-fill a new
+    account's sign-up form. Google shares no birth date without an extra sensitive
+    scope, so none is asked for. The access token is never used."""
+
+    client_id: str
+    client_secret: str
+    scope: str = "openid profile"
+    authorize_endpoint: str = "https://accounts.google.com/o/oauth2/v2/auth"
+    token_endpoint: str = "https://oauth2.googleapis.com/token"
+    name: str = GOOGLE
+    pkce: bool = True
+
+    @classmethod
+    def from_env(cls) -> "GoogleProvider":
+        env = {"client_id": "GOOGLE_CLIENT_ID", "client_secret": "GOOGLE_CLIENT_SECRET"}
+        values = {field: os.getenv(var, "") for field, var in env.items()}
+        missing = [env[field] for field, value in values.items() if not value]
+        if missing:
+            raise RuntimeError(f"GOOGLE_PROVIDER=live needs {', '.join(missing)}")
+        return cls(**values, scope=os.getenv("GOOGLE_SCOPE", "openid profile"))
+
+    def authorize_url(self, state: str, code_challenge: str | None = None) -> str:
+        if not code_challenge:
+            raise OAuthError("Google sign-in needs a PKCE challenge")
+        query = {
+            "client_id": self.client_id,
+            "redirect_uri": redirect_uri(GOOGLE),
+            "response_type": "code",
+            "scope": self.scope,
+            "state": state,
+            "code_challenge": code_challenge,
+            "code_challenge_method": "S256",
+            # Let a person with several Google accounts pick the right one.
+            "prompt": "select_account",
+        }
+        return f"{self.authorize_endpoint}?{urlencode(query)}"
+
+    async def fetch_profile(
+        self, client: httpx.AsyncClient, code: str, code_verifier: str | None = None
+    ) -> ExternalProfile:
+        if not code_verifier:
+            raise OAuthError("missing PKCE verifier")
+        try:
+            response = await client.post(
+                self.token_endpoint,
+                data={
+                    "code": code,
+                    "client_id": self.client_id,
+                    "client_secret": self.client_secret,
+                    "redirect_uri": redirect_uri(GOOGLE),
+                    "grant_type": "authorization_code",
+                    "code_verifier": code_verifier,
+                },
+            )
+            body = response.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            raise OAuthError(f"token exchange failed: {type(exc).__name__}") from None
+        id_token = body.get("id_token") if isinstance(body, dict) else None
+        if response.status_code != 200 or not isinstance(id_token, str):
+            raise OAuthError(f"token exchange refused (HTTP {response.status_code})")
+        claims = id_token_claims(id_token, self.client_id, GOOGLE_ISSUERS)
+        return ExternalProfile(
+            subject=_valid_subject(claims.get("sub"), GOOGLE),
+            first_name=_clean_name(claims.get("given_name")),
+            last_name=_clean_name(claims.get("family_name")),
+        )
+
+
 @dataclass
 class MockProvider:
     """Stands in for a provider in development and tests. Its consent page lives on
@@ -272,7 +391,7 @@ def enabled_providers() -> list[str]:
     return list(dict.fromkeys(p for p in names if p in KNOWN_PROVIDERS))
 
 
-_LIVE_PROVIDERS: dict = {OK: OkProvider}
+_LIVE_PROVIDERS: dict = {OK: OkProvider, GOOGLE: GoogleProvider}
 
 
 def get_provider(name: str) -> IdentityProvider | None:
