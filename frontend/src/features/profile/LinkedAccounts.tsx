@@ -6,15 +6,17 @@ import { Card } from '../../components/Card.tsx';
 import { useToast } from '../../components/Toast.tsx';
 import {
   asExternalResult,
+  asProvider,
   identityApi,
+  PROVIDER_NAMES,
   type LinkedIdentity,
   type Provider,
 } from '../../api/identityService.ts';
 import { formatDate } from '../../utils/formatDate.ts';
-import { OkMark } from '../auth/ExternalSignIn.tsx';
+import { ProviderMark } from '../auth/ExternalSignIn.tsx';
 
 /**
- * Accounts at external providers (OK.ru) this account can sign in with. Linking
+ * Accounts at external providers (OK.ru, Google) this account can sign in with. Linking
  * leaves for the provider's consent page; the callback brings the user back here
  * with `?oauth=<result>`, reported once as a toast.
  */
@@ -51,16 +53,19 @@ export function LinkedAccounts() {
   }, [load]);
 
   const result = asExternalResult(searchParams.get('oauth'));
+  const resultProvider = asProvider(searchParams.get('provider')) ?? 'ok';
   const handled = useRef<string | null>(null);
   useEffect(() => {
     if (!result || handled.current === result) return;
     handled.current = result;
     showToast({
       variant: result === 'linked' ? 'success' : 'error',
-      title: t(`linked.result.${result}`),
+      title: t(`linked.result.${result}`, {
+        provider: PROVIDER_NAMES[resultProvider],
+      }),
     });
     setSearchParams({}, { replace: true });
-  }, [result, setSearchParams, showToast, t]);
+  }, [result, resultProvider, setSearchParams, showToast, t]);
 
   // Nothing to offer and nothing linked: keep the page as it was.
   if (providers.length === 0 && linked.length === 0) return null;
@@ -103,7 +108,7 @@ export function LinkedAccounts() {
           const identity = linked.find((l) => l.provider === provider);
           return (
             <li key={provider} className="flex items-center gap-3">
-              <OkMark size={28} />
+              <ProviderMark provider={provider} size={28} />
               <div className="flex-1">
                 <p className="text-sm font-medium text-ink-900">
                   {t(`linked.provider.${provider}`)}

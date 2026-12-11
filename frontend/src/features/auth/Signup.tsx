@@ -9,7 +9,11 @@ import {
   type Challenge,
 } from '../../api/authService.ts';
 import { ApiError } from '../../api/errors.ts';
-import { identityApi, readSignupReturn } from '../../api/identityService.ts';
+import {
+  identityApi,
+  PROVIDER_NAMES,
+  readSignupReturn,
+} from '../../api/identityService.ts';
 import i18n from '../../i18n';
 import { Button } from '../../components/Button.tsx';
 import { FormField } from '../../components/Formfield.tsx';
@@ -17,7 +21,7 @@ import { Input } from '../../components/Input.tsx';
 import { useDatasetStore } from '../../store/datasetStore.ts';
 import { AuthLayout } from './AuthLayout.tsx';
 import { CodeStep } from './CodeStep.tsx';
-import { OkMark } from './ExternalSignIn.tsx';
+import { ProviderMark } from './ExternalSignIn.tsx';
 import { PasswordInput } from './PasswordInput.tsx';
 import { PasswordStrength } from './PasswordStrength.tsx';
 import { passwordChecks } from './passwordRules.ts';
@@ -68,17 +72,21 @@ function validate(form: Form): Partial<Record<FieldName, string>> {
   ) as Partial<Record<FieldName, string>>;
 }
 
-type OkStatus = 'none' | 'loading' | 'ready' | 'expired';
+type ExternalStatus = 'none' | 'loading' | 'ready' | 'expired';
 
 function Signup() {
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useTranslation('auth');
-  // Back from OK with an OK account that has no MedVault account yet: the fragment
-  // holds a pending sign-up token. Read once; the effect below clears the URL.
-  const [okToken, setOkToken] = useState(() => readSignupReturn(location.hash));
-  const [okStatus, setOkStatus] = useState<OkStatus>(() =>
-    okToken ? 'loading' : 'none'
+  // Back from OK or Google with an account there that has no MedVault account
+  // yet: the fragment holds a pending sign-up token and the provider. Read once;
+  // the effect below clears the URL.
+  const [fromProvider] = useState(() => readSignupReturn(location.hash));
+  const provider = fromProvider.provider ?? 'ok';
+  const providerName = { provider: PROVIDER_NAMES[provider] };
+  const [externalToken, setExternalToken] = useState(fromProvider.token);
+  const [externalStatus, setExternalStatus] = useState<ExternalStatus>(() =>
+    externalToken ? 'loading' : 'none'
   );
   const [form, setForm] = useState<Form>({
     first_name: '',
@@ -105,17 +113,17 @@ function Signup() {
     if (location.hash) navigate('/signup', { replace: true });
   }, [location.hash, navigate]);
 
-  // Pre-fill what OK shared; anything the user already typed wins.
+  // Pre-fill what the provider shared; anything the user already typed wins.
   useEffect(() => {
-    if (!okToken) return;
+    if (!externalToken) return;
     let alive = true;
     identityApi
-      .pendingSignup(okToken)
+      .pendingSignup(externalToken)
       .then((prefill) => {
         if (!alive) return;
         if (!prefill) {
-          setOkToken(null);
-          setOkStatus('expired');
+          setExternalToken(null);
+          setExternalStatus('expired');
           return;
         }
         setForm((f) => ({
@@ -124,13 +132,13 @@ function Signup() {
           last_name: f.last_name || prefill.lastName || '',
           date_of_birth: f.date_of_birth || prefill.dateOfBirth || '',
         }));
-        setOkStatus('ready');
+        setExternalStatus('ready');
       })
-      .catch(() => alive && setOkStatus('ready'));
+      .catch(() => alive && setExternalStatus('ready'));
     return () => {
       alive = false;
     };
-  }, [okToken]);
+  }, [externalToken]);
 
   const clientErrors = validate(form);
   // A backend message wins until the user edits that field; client checks show
@@ -172,10 +180,10 @@ function Signup() {
         dateOfBirth: form.date_of_birth,
         idnp: normalizeIdnp(form.idnp),
         password: form.password,
-        externalSignup: okToken ?? undefined,
+        externalSignup: externalToken ?? undefined,
       });
       if (result.user) {
-        // Started with OK: signed in already, no code to enter.
+        // Started with a provider: signed in already, no code to enter.
         useDatasetStore.setState({ needsLogin: false });
         navigate('/profile', { replace: true });
         return;
@@ -183,16 +191,21 @@ function Signup() {
       setChallenge(result.challenge);
     } catch (err) {
       if (err instanceof FieldErrors && err.errors.external_signup) {
-        // The OK hand-off expired: the form can still be sent without it.
-        setOkToken(null);
-        setOkStatus('expired');
+        // The provider hand-off expired: the form can still be sent without it.
+        setExternalToken(null);
+        setExternalStatus('expired');
       } else if (err instanceof FieldErrors) {
         setServerErrors(err.errors as Partial<Record<FieldName, string>>);
       } else if (err instanceof RateLimited) {
         setFormError(t('error.tooManyAttempts'));
       } else if (err instanceof ApiError && err.status === 409) {
-        // Only a sign-up started with OK says plainly that the details are taken.
-        setFormError(t(okToken ? 'signup.ok.taken' : 'signup.conflict'));
+        // Only a sign-up started with a provider says plainly that the details
+        // are taken.
+        setFormError(
+          externalToken
+            ? t('signup.external.taken', providerName)
+            : t('signup.conflict')
+        );
       } else {
         setFormError(t('signup.failed'));
       }
@@ -222,21 +235,23 @@ function Signup() {
   return (
     <AuthLayout subtitle={t('signup.subtitle')}>
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
-        {okStatus === 'ready' && (
+        {externalStatus === 'ready' && (
           <div className="flex gap-3 rounded-card bg-primary-50 p-4 text-sm text-ink-600">
-            <OkMark size={24} />
+            <ProviderMark provider={provider} size={24} />
             <div className="space-y-1">
-              <p className="font-medium text-ink-900">{t('signup.ok.title')}</p>
-              <p>{t('signup.ok.text')}</p>
+              <p className="font-medium text-ink-900">
+                {t('signup.external.title', providerName)}
+              </p>
+              <p>{t('signup.external.text', providerName)}</p>
               <p className="text-xs text-ink-400">
-                {t('signup.ok.haveAccount')}
+                {t('signup.external.haveAccount', providerName)}
               </p>
             </div>
           </div>
         )}
-        {okStatus === 'expired' && (
+        {externalStatus === 'expired' && (
           <p role="alert" className="text-sm text-coral-500">
-            {t('signup.ok.expired')}
+            {t('signup.external.expired', providerName)}
           </p>
         )}
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-3">
@@ -275,7 +290,11 @@ function Signup() {
         <FormField
           label={t('field.email')}
           error={errorFor('email')}
-          hint={t(okToken ? 'signup.ok.emailHint' : 'signup.emailHint')}
+          hint={
+            externalToken
+              ? t('signup.external.emailHint', providerName)
+              : t('signup.emailHint')
+          }
           required
         >
           <Input
