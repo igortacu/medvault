@@ -1,4 +1,5 @@
-"""External identity providers for "Sign in with OK" (Odnoklassniki / OK.ru).
+"""External identity providers: "Sign in with OK" (Odnoklassniki / OK.ru) and
+"Sign in with Google".
 
 A provider does two things: build the URL that sends the browser to its consent page,
 and turn the `code` it sends back into an ExternalProfile: the user's stable id at that
@@ -7,7 +8,8 @@ form. MedVault stores only the id (user_identities, migration 0017); the name an
 date are offered to the user to confirm and never stored as they came. The access
 token is used once and dropped.
 
-Selected by OK_PROVIDER, the same way EMAIL_PROVIDER picks the mailer:
+Each provider is selected by its own <NAME>_PROVIDER (OK_PROVIDER, GOOGLE_PROVIDER),
+the same way EMAIL_PROVIDER picks the mailer. For OK:
 
 * `mock` (default) needs no OK application. Its consent page is served by this
   backend (`GET /api/v1/dev/oauth/ok/authorize`, mounted only outside production)
@@ -24,6 +26,7 @@ the signed REST call `users.getCurrentUser`:
 
 OK does not support PKCE, so the authorization code is protected by the one-time
 `state` (oauth_router.py) and by the client secret, which never leaves the server.
+Google (GoogleProvider, below) is OpenID Connect with PKCE.
 """
 import base64
 import binascii
@@ -39,10 +42,23 @@ from urllib.parse import urlencode, urlsplit
 import httpx
 
 OK = "ok"
-# OK uids are numeric; mock ones too, so a typo in the dev page cannot reach the DB.
-_SUBJECT_RE = re.compile(r"^[0-9]{1,32}$")
+GOOGLE = "google"
+KNOWN_PROVIDERS = (OK,)
+_SUBJECT_RES = {
+    # OK uids are numeric; mock ones too, so a typo in the dev page cannot reach the DB.
+    OK: re.compile(r"^[0-9]{1,32}$"),
+    # Google's `sub`: opaque, case-sensitive ASCII (numeric in practice). The column
+    # holds 128 characters.
+    GOOGLE: re.compile(r"^[A-Za-z0-9_-]{1,128}$"),
+}
 MOCK_CODE_PREFIX = "mock."
-DEV_AUTHORIZE_PATH = "/api/v1/dev/oauth/ok/authorize"
+
+
+def dev_authorize_path(provider: str) -> str:
+    return f"/api/v1/dev/oauth/{provider}/authorize"
+
+
+DEV_AUTHORIZE_PATH = dev_authorize_path(OK)
 
 
 @dataclass(frozen=True)
@@ -66,9 +82,9 @@ def _parse_birthday(value) -> date | None:
         return None
 
 
-def _profile(raw: dict) -> "ExternalProfile":
+def _profile(raw: dict, provider: str = OK) -> "ExternalProfile":
     return ExternalProfile(
-        subject=_valid_subject(raw.get("uid")),
+        subject=_valid_subject(raw.get("uid"), provider),
         first_name=_clean_name(raw.get("first_name")),
         last_name=_clean_name(raw.get("last_name")),
         birth_date=_parse_birthday(raw.get("birthday")),
@@ -82,25 +98,31 @@ class OAuthError(Exception):
 
 class IdentityProvider(Protocol):
     name: str
+    # Whether the provider takes PKCE: the router then keeps a code_verifier with the
+    # state and passes its S256 challenge here, and the verifier to fetch_profile.
+    pkce: bool
 
-    def authorize_url(self, state: str) -> str: ...
+    def authorize_url(self, state: str, code_challenge: str | None = None) -> str: ...
 
-    async def fetch_profile(self, client: httpx.AsyncClient, code: str) -> ExternalProfile: ...
+    async def fetch_profile(
+        self, client: httpx.AsyncClient, code: str, code_verifier: str | None = None
+    ) -> ExternalProfile: ...
 
 
 def _is_production() -> bool:
     return os.getenv("APP_ENV", "production").lower() == "production"
 
 
-def redirect_uri() -> str:
+def redirect_uri(provider: str = OK) -> str:
     return os.getenv(
-        "OK_REDIRECT_URI", "http://localhost:8000/api/v1/auth/oauth/ok/callback"
+        f"{provider.upper()}_REDIRECT_URI",
+        f"http://localhost:8000/api/v1/auth/oauth/{provider}/callback",
     )
 
 
-def _valid_subject(value) -> str:
+def _valid_subject(value, provider: str = OK) -> str:
     subject = str(value or "")
-    if not _SUBJECT_RE.match(subject):
+    if not _SUBJECT_RES[provider].match(subject):
         raise OAuthError("provider returned no usable user id")
     return subject
 
@@ -122,6 +144,7 @@ class OkProvider:
     authorize_endpoint: str = "https://connect.ok.ru/oauth/authorize"
     api_base: str = "https://api.ok.ru"
     name: str = OK
+    pkce: bool = False
 
     @classmethod
     def from_env(cls) -> "OkProvider":
@@ -139,17 +162,20 @@ class OkProvider:
             api_base=os.getenv("OK_API_URL", "https://api.ok.ru").rstrip("/"),
         )
 
-    def authorize_url(self, state: str) -> str:
+    def authorize_url(self, state: str, code_challenge: str | None = None) -> str:
+        # OK has no PKCE: code_challenge is never given (pkce = False).
         query = {
             "client_id": self.app_id,
             "scope": self.scope,
             "response_type": "code",
-            "redirect_uri": redirect_uri(),
+            "redirect_uri": redirect_uri(OK),
             "state": state,
         }
         return f"{self.authorize_endpoint}?{urlencode(query)}"
 
-    async def fetch_profile(self, client: httpx.AsyncClient, code: str) -> ExternalProfile:
+    async def fetch_profile(
+        self, client: httpx.AsyncClient, code: str, code_verifier: str | None = None
+    ) -> ExternalProfile:
         try:
             token_response = await client.post(
                 f"{self.api_base}/oauth/token.do",
@@ -157,7 +183,7 @@ class OkProvider:
                     "code": code,
                     "client_id": self.app_id,
                     "client_secret": self.secret_key,
-                    "redirect_uri": redirect_uri(),
+                    "redirect_uri": redirect_uri(OK),
                     "grant_type": "authorization_code",
                 },
             )
@@ -188,31 +214,38 @@ class OkProvider:
 
 
 @dataclass
-class MockOkProvider:
-    """Stands in for OK.ru in development and tests. Its consent page lives on this
-    backend; the code it hands back carries the profile itself (`mock.<uid>`, or
+class MockProvider:
+    """Stands in for a provider in development and tests. Its consent page lives on
+    this backend; the code it hands back carries the profile itself (`mock.<uid>`, or
     `mock.<base64url JSON>` with names and birthday), so no network call is made."""
 
     name: str = OK
+    pkce: bool = False
 
-    def authorize_url(self, state: str) -> str:
-        parts = urlsplit(redirect_uri())
-        query = urlencode({"state": state, "redirect_uri": redirect_uri()})
-        return f"{parts.scheme}://{parts.netloc}{DEV_AUTHORIZE_PATH}?{query}"
+    def authorize_url(self, state: str, code_challenge: str | None = None) -> str:
+        parts = urlsplit(redirect_uri(self.name))
+        query = urlencode({"state": state, "redirect_uri": redirect_uri(self.name)})
+        return f"{parts.scheme}://{parts.netloc}{dev_authorize_path(self.name)}?{query}"
 
-    async def fetch_profile(self, client: httpx.AsyncClient, code: str) -> ExternalProfile:
+    async def fetch_profile(
+        self, client: httpx.AsyncClient, code: str, code_verifier: str | None = None
+    ) -> ExternalProfile:
         if not code.startswith(MOCK_CODE_PREFIX):
             raise OAuthError("not a mock code")
         body = code[len(MOCK_CODE_PREFIX):]
         if body.isdigit():
-            return ExternalProfile(subject=_valid_subject(body))
+            return ExternalProfile(subject=_valid_subject(body, self.name))
         try:
             raw = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
         except (binascii.Error, ValueError):
             raise OAuthError("unreadable mock code") from None
         if not isinstance(raw, dict):
             raise OAuthError("unreadable mock code")
-        return _profile(raw)
+        return _profile(raw, self.name)
+
+
+# The OK stand-in, by its original name.
+MockOkProvider = MockProvider
 
 
 def mock_code(profile: dict) -> str:
@@ -221,29 +254,45 @@ def mock_code(profile: dict) -> str:
     return MOCK_CODE_PREFIX + base64.urlsafe_b64encode(raw).decode().rstrip("=")
 
 
+def provider_mode(provider: str) -> str:
+    """`mock` or `live`, from <NAME>_PROVIDER (OK_PROVIDER, GOOGLE_PROVIDER)."""
+    return os.getenv(f"{provider.upper()}_PROVIDER", "mock").lower()
+
+
 def ok_mode() -> str:
-    return os.getenv("OK_PROVIDER", "mock").lower()
+    return provider_mode(OK)
 
 
 def enabled_providers() -> list[str]:
-    """Providers offered on the sign-in page. OAUTH_PROVIDERS lists them (comma
-    separated, default "ok"); an empty value turns external sign-in off."""
+    """Providers offered on the sign-in page, in the order OAUTH_PROVIDERS lists them
+    (comma separated, default "ok"; "ok,google" offers both). An empty value turns
+    external sign-in off; unknown names are ignored."""
     raw = os.getenv("OAUTH_PROVIDERS", OK)
-    return [p.strip().lower() for p in raw.split(",") if p.strip().lower() == OK]
+    names = [p.strip().lower() for p in raw.split(",")]
+    return list(dict.fromkeys(p for p in names if p in KNOWN_PROVIDERS))
+
+
+_LIVE_PROVIDERS: dict = {OK: OkProvider}
 
 
 def get_provider(name: str) -> IdentityProvider | None:
     if name not in enabled_providers():
         return None
-    mode = ok_mode()
+    mode = provider_mode(name)
     if mode == "mock":
         if _is_production():
-            raise RuntimeError("OK_PROVIDER=mock is not allowed when APP_ENV=production")
-        return MockOkProvider()
+            raise RuntimeError(
+                f"{name.upper()}_PROVIDER=mock is not allowed when APP_ENV=production"
+            )
+        return MockProvider(name=name, pkce=name == GOOGLE)
     if mode == "live":
-        return OkProvider.from_env()
-    raise RuntimeError(f"Unknown OK_PROVIDER '{mode}'")
+        return _LIVE_PROVIDERS[name].from_env()
+    raise RuntimeError(f"Unknown {name.upper()}_PROVIDER '{mode}'")
 
 
-def mock_enabled() -> bool:
-    return OK in enabled_providers() and ok_mode() == "mock" and not _is_production()
+def mock_enabled(provider: str | None = None) -> bool:
+    """Whether the dev consent page serves `provider` (any provider when None)."""
+    if _is_production():
+        return False
+    names = [provider] if provider else KNOWN_PROVIDERS
+    return any(p in enabled_providers() and provider_mode(p) == "mock" for p in names)

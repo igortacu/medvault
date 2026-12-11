@@ -1,6 +1,8 @@
-"""Sign in with an external identity provider (OK.ru), and linking one to an account.
+"""Sign in with an external identity provider (OK.ru, Google), and linking one to an
+account. The flows below are written for OK; every provider follows them, each with
+its own callback URL and its own <NAME>_LOGIN_EMAIL_CODE / <NAME>_SIGNUP_EMAIL_CODE.
 
-Two flows share one callback URL (the only one registered with OK):
+Two flows share one callback URL per provider (the only one registered with it):
 
 * link  (signed in)  POST /auth/identities/{provider}/link -> authorize_url
                      browser -> OK consent -> callback -> row in user_identities
@@ -27,6 +29,7 @@ single use (GETDEL), expires in OAUTH_STATE_TTL seconds and, for a link, is boun
 the session that started it. The browser lands on the callback, so every outcome is a
 redirect to the frontend with a short result word, never a JSON error.
 """
+import base64
 import hashlib
 import json
 import logging
@@ -121,9 +124,29 @@ async def _new_state(payload: dict) -> str:
     return state
 
 
-def _to_login(**fragment: str) -> RedirectResponse:
+async def _authorize_url(idp: oauth.IdentityProvider, payload: dict) -> str:
+    """A fresh state for `payload`, and the provider URL that carries it. With PKCE
+    the code_verifier stays with the state in Redis; only its S256 hash leaves."""
+    challenge = None
+    if idp.pkce:
+        verifier = secrets.token_urlsafe(64)
+        payload = {**payload, "code_verifier": verifier}
+        digest = hashlib.sha256(verifier.encode()).digest()
+        challenge = base64.urlsafe_b64encode(digest).decode().rstrip("=")
+    state = await _new_state(payload)
+    return idp.authorize_url(state, challenge)
+
+
+def _known(provider: str) -> str | None:
+    provider = provider.lower()
+    return provider if provider in oauth.KNOWN_PROVIDERS else None
+
+
+def _to_login(provider: str | None = None, **fragment: str) -> RedirectResponse:
     # A fragment never reaches a server log or a Referer header, which matters for
-    # the challenge id.
+    # the challenge id. `provider` names the provider in the message the page shows.
+    if provider:
+        fragment["provider"] = provider
     return RedirectResponse(f"{FRONTEND_URL}/login#{urlencode(fragment)}", status_code=302)
 
 
@@ -133,10 +156,9 @@ def _to_signup(token: str) -> RedirectResponse:
     )
 
 
-def _to_profile(result: str) -> RedirectResponse:
-    return RedirectResponse(
-        f"{FRONTEND_URL}/profile?{urlencode({'oauth': result})}", status_code=302
-    )
+def _to_profile(result: str, provider: str | None = None) -> RedirectResponse:
+    query = {"oauth": result, **({"provider": provider} if provider else {})}
+    return RedirectResponse(f"{FRONTEND_URL}/profile?{urlencode(query)}", status_code=302)
 
 
 # --- Which providers the sign-in page offers ---------------------------------
@@ -152,8 +174,8 @@ async def oauth_login(provider: str, request: Request) -> RedirectResponse:
     await throttle.hit(
         f"auth:oauth:start:{rate_limit.client_ip(request)}", limit=30, window_seconds=15 * 60
     )
-    state = await _new_state({"mode": "login", "provider": idp.name})
-    return RedirectResponse(idp.authorize_url(state), status_code=302)
+    url = await _authorize_url(idp, {"mode": "login", "provider": idp.name})
+    return RedirectResponse(url, status_code=302)
 
 
 # --- Link (signed in) ---------------------------------------------------------
@@ -165,7 +187,8 @@ async def link_identity(
 ) -> AuthorizeResponse:
     idp = _provider_or_404(provider)
     await throttle.hit(f"auth:oauth:link:{ctx.user_id}", limit=10, window_seconds=60 * 60)
-    state = await _new_state(
+    url = await _authorize_url(
+        idp,
         {
             "mode": "link",
             "provider": idp.name,
@@ -173,9 +196,9 @@ async def link_identity(
             # Bound to this very session: a state handed to someone else can't link
             # their provider account to this MedVault account.
             "session_hash": _session_hash(ctx.session_id),
-        }
+        },
     )
-    return AuthorizeResponse(authorize_url=idp.authorize_url(state))
+    return AuthorizeResponse(authorize_url=url)
 
 
 def _session_hash(session_id: str | None) -> str:
@@ -229,12 +252,16 @@ async def oauth_callback(
     ip = rate_limit.client_ip(request)
     await throttle.hit(f"auth:oauth:callback:{ip}", limit=30, window_seconds=15 * 60)
 
+    name = _known(provider)
     raw = await redis_client.getdel(_STATE_PREFIX + state) if 20 <= len(state) <= 64 else None
     if not raw:
-        return _to_login(oauth="expired")
+        return _to_login(name, oauth="expired")
     saved = json.loads(raw)
     mode = saved.get("mode")
-    back = _to_profile if mode == "link" else (lambda r: _to_login(oauth=r))
+    if mode == "link":
+        back = lambda r: _to_profile(r, name)  # noqa: E731
+    else:
+        back = lambda r: _to_login(name, oauth=r)  # noqa: E731
     if saved.get("provider") != provider.lower():
         return back("error")
     if error or not code:
@@ -242,7 +269,7 @@ async def oauth_callback(
 
     idp = _provider_or_404(provider)
     try:
-        profile = await idp.fetch_profile(client, code)
+        profile = await idp.fetch_profile(client, code, saved.get("code_verifier"))
     except oauth.OAuthError as exc:
         log.warning("external sign-in failed", extra={"provider": idp.name, "reason": str(exc)})
         return back("error")
@@ -260,7 +287,7 @@ async def _finish_link(provider: str, subject: str, saved: dict, session_id: str
         or not secrets.compare_digest(saved.get("session_hash", ""), _session_hash(session_id))
         or not await redis_client.get(f"session:{session_id}")
     ):
-        return _to_profile("error")
+        return _to_profile("error", provider)
 
     async with get_session_factory()() as db:
         await db.execute(
@@ -275,13 +302,18 @@ async def _finish_link(provider: str, subject: str, saved: dict, session_id: str
             taken = "user_identities_subject_unique" in str(exc.orig)
             await _audit("auth.identity_linked", "denied", user_id, provider)
             # taken: that provider account already belongs to another MedVault account.
-            return _to_profile("taken" if taken else "already_linked")
+            return _to_profile("taken" if taken else "already_linked", provider)
     await _audit("auth.identity_linked", "success", user_id, provider)
-    return _to_profile("linked")
+    return _to_profile("linked", provider)
 
 
-def login_needs_email_code() -> bool:
-    return os.getenv("OK_LOGIN_EMAIL_CODE", "false").lower() == "true"
+def _flag(provider: str, name: str) -> bool:
+    return os.getenv(f"{provider.upper()}_{name}", "false").lower() == "true"
+
+
+def login_needs_email_code(provider: str) -> bool:
+    """<NAME>_LOGIN_EMAIL_CODE=true asks for the emailed code after that provider."""
+    return _flag(provider, "LOGIN_EMAIL_CODE")
 
 
 async def _finish_login(provider: str, profile: oauth.ExternalProfile, ip: str):
@@ -299,7 +331,7 @@ async def _finish_login(provider: str, profile: oauth.ExternalProfile, ip: str):
         return _to_signup(token)
     if str(row.status) != "active":
         await _audit("auth.login", "failure", None, provider)
-        return _to_login(oauth="not_linked")
+        return _to_login(provider, oauth="not_linked")
 
     try:
         # The same limits as a password sign-in, keyed by the same phone.
@@ -307,9 +339,9 @@ async def _finish_login(provider: str, profile: oauth.ExternalProfile, ip: str):
         await throttle.ensure_not_locked(row.phone)
     except HTTPException:
         await _audit("auth.login", "denied", str(row.id), provider)
-        return _to_login(oauth="locked")
+        return _to_login(provider, oauth="locked")
 
-    if login_needs_email_code():
+    if login_needs_email_code(provider):
         challenge_id = await challenges.start("login", row.phone, str(row.id), row.email)
         await _audit("auth.login_external", "success", str(row.id), provider)
         return _to_login(challenge=challenge_id, sent_to=mailer.mask(row.email))
@@ -355,7 +387,7 @@ async def pending_signup(token: str, request: Request) -> PendingSignupResponse:
     )
     raw = await redis_client.get(_PENDING_PREFIX + token) if _valid_token(token) else None
     if not raw:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Sign-up with OK expired")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "External sign-up expired")
     data = json.loads(raw)
     return PendingSignupResponse(
         provider=data["provider"],
@@ -388,10 +420,11 @@ async def remember_link_after_signup(user_id: str, pending: dict) -> None:
     )
 
 
-def signup_needs_email_code() -> bool:
-    """Whether a sign-up started with OK still confirms the email with a code. Off
-    by default (product decision, 2026-12-10): OK has proven who signs up."""
-    return os.getenv("OK_SIGNUP_EMAIL_CODE", "false").lower() == "true"
+def signup_needs_email_code(provider: str) -> bool:
+    """Whether a sign-up started with `provider` still confirms the email with a code
+    (<NAME>_SIGNUP_EMAIL_CODE). Off by default (product decision, 2026-12-10): the
+    provider has proven who signs up."""
+    return _flag(provider, "SIGNUP_EMAIL_CODE")
 
 
 async def link_after_signup(user_id: str) -> None:
@@ -423,27 +456,49 @@ async def link_new_account(user_id: str, provider: str, subject: str) -> None:
     await _audit("auth.identity_linked", "success", user_id, provider)
 
 
-# --- Dev-only stand-in for OK's consent page (OK_PROVIDER=mock) ---------------
+# --- Dev-only stand-in for a provider's consent page (<NAME>_PROVIDER=mock) ------
+_DEV_LABELS = {oauth.OK: "OK.ru", oauth.GOOGLE: "Google"}
+_DEV_DEFAULT_IDS = {oauth.OK: "910000000001", oauth.GOOGLE: "100000000000000000001"}
+_DEV_ID_PATTERNS = {oauth.OK: "[0-9]{1,32}", oauth.GOOGLE: "[A-Za-z0-9_-]{1,128}"}
+
 _DEV_PAGE = """<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Mock OK.ru sign-in</title></head>
+<html lang="en"><head><meta charset="utf-8"><title>Mock {label} sign-in</title></head>
 <body>
-<h1>Mock OK.ru</h1>
-<p>Development stand-in for OK's consent page. Enter the OK user id to sign in as.</p>
+<h1>Mock {label}</h1>
+<p>Development stand-in for {label}'s consent page. Enter the {label} user id to sign in as.</p>
 <form method="get" action="{action}">
   <input type="hidden" name="state" value="{state}">
-  <p><label>OK user id <input name="uid" value="910000000001" pattern="[0-9]{{1,32}}" required></label></p>
+  <p><label>{label} user id <input name="uid" value="{uid}" pattern="{pattern}" required></label></p>
   <p><label>First name <input name="first_name" value="Ion"></label>
      <label>Last name <input name="last_name" value="Popescu"></label>
-     <label>Birthday <input name="birthday" value="1990-05-15" placeholder="YYYY-MM-DD"></label></p>
-  <p>Name and birthday are what OK would share; they pre-fill a new account's sign-up form.</p>
+     {birthday}</p>
+  <p>{shared} {label} would share; they pre-fill a new account's sign-up form.</p>
   <button type="submit" name="decision" value="allow">Allow</button>
   <button type="submit" name="decision" value="deny" formnovalidate>Deny</button>
 </form>
 </body></html>"""
+_DEV_BIRTHDAY = (
+    '<label>Birthday <input name="birthday" value="1990-05-15" placeholder="YYYY-MM-DD"></label>'
+)
 
 
-@dev_router.get("/oauth/ok/authorize", response_class=HTMLResponse)
+def _dev_page(provider: str, state: str) -> str:
+    # Google shares no birth date (it would need an extra, sensitive scope).
+    with_birthday = provider == oauth.OK
+    return _DEV_PAGE.format(
+        label=_DEV_LABELS[provider],
+        action=oauth.dev_authorize_path(provider),
+        state=escape(state, quote=True),
+        uid=_DEV_DEFAULT_IDS[provider],
+        pattern=_DEV_ID_PATTERNS[provider],
+        birthday=_DEV_BIRTHDAY if with_birthday else "",
+        shared="Name and birthday are what" if with_birthday else "The names are what",
+    )
+
+
+@dev_router.get("/oauth/{provider}/authorize", response_class=HTMLResponse)
 async def mock_authorize(
+    provider: str,
     state: str = "",
     uid: str | None = None,
     decision: str | None = None,
@@ -451,14 +506,16 @@ async def mock_authorize(
     last_name: str = "",
     birthday: str = "",
 ):
-    if not oauth.mock_enabled():
+    provider = provider.lower()
+    if provider not in oauth.KNOWN_PROVIDERS or not oauth.mock_enabled(provider):
         raise HTTPException(status.HTTP_404_NOT_FOUND)
     if decision is None:
-        page = _DEV_PAGE.format(action=oauth.DEV_AUTHORIZE_PATH, state=escape(state, quote=True))
         # The form submits to this page, which redirects through the callback to the
         # frontend; form-action covers every hop of that chain, so it lists both.
         policy = f"default-src 'none'; form-action 'self' {FRONTEND_URL}; frame-ancestors 'none'"
-        return HTMLResponse(page, headers={"Content-Security-Policy": policy})
+        return HTMLResponse(
+            _dev_page(provider, state), headers={"Content-Security-Policy": policy}
+        )
     query = {"state": state}
     if decision == "allow" and uid:
         query["code"] = oauth.mock_code(
@@ -466,4 +523,4 @@ async def mock_authorize(
         )
     else:
         query["error"] = "access_denied"
-    return RedirectResponse(f"{oauth.redirect_uri()}?{urlencode(query)}", status_code=302)
+    return RedirectResponse(f"{oauth.redirect_uri(provider)}?{urlencode(query)}", status_code=302)
