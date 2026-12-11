@@ -4,7 +4,7 @@ import { Lock, Phone } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { authApi, type Challenge } from '../../api/authService.ts';
 import { isUnauthorized } from '../../api/errors.ts';
-import { readLoginReturn } from '../../api/identityService.ts';
+import { PROVIDER_NAMES, readLoginReturn } from '../../api/identityService.ts';
 import { Button } from '../../components/Button.tsx';
 import { CooldownNotice } from '../../components/CooldownNotice.tsx';
 import { FormField } from '../../components/Formfield.tsx';
@@ -19,13 +19,19 @@ function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useTranslation('auth');
-  // Back from "Sign in with OK": the fragment holds the code challenge, or why
-  // the round trip stopped. Read once; the effect below clears it from the URL.
+  // Back from "Sign in with OK/Google": the fragment holds the code challenge, or
+  // why the round trip stopped (and with which provider). Read once; the effect
+  // below clears it from the URL.
   const [fromProvider] = useState(() => readLoginReturn(location.hash));
   const [phone, setPhone] = useState('+373');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(() =>
-    fromProvider.result ? t(`external.result.${fromProvider.result}`) : null
+    fromProvider.result
+      ? t(`external.result.${fromProvider.result}`, {
+          // Links from before Google existed name no provider: they were OK's.
+          provider: PROVIDER_NAMES[fromProvider.provider ?? 'ok'],
+        })
+      : null
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [challenge, setChallenge] = useState<Challenge | null>(

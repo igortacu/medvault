@@ -267,7 +267,7 @@ async def signup(
         ).scalar_one()
         await db.commit()
 
-    if pending and not oauth_router.signup_needs_email_code():
+    if pending and not oauth_router.signup_needs_email_code(pending["provider"]):
         return await _finish_external_signup(
             user_id, clean, pending, body.external_signup, response
         )

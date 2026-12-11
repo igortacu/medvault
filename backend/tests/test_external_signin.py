@@ -239,12 +239,15 @@ class LoginTests(ExternalSigninCase):
         state = self.start_login()
         self.callback(state, code=f"mock.{OK_UID}")
         again = self.callback(state, code=f"mock.{OK_UID}")
-        self.assertEqual(self.fragment(again), {"oauth": "expired"})
+        self.assertEqual(self.fragment(again), {"oauth": "expired", "provider": "ok"})
         self.assertEqual(len(self.sessions_in_redis()), 1)
 
     def test_unknown_or_forged_state(self):
         for state in ("", "x" * 43, "short"):
-            self.assertEqual(self.fragment(self.callback(state, code="mock.1")), {"oauth": "expired"})
+            self.assertEqual(
+                self.fragment(self.callback(state, code="mock.1")),
+                {"oauth": "expired", "provider": "ok"},
+            )
 
     def test_unlinked_ok_account_goes_to_a_prefilled_sign_up(self):
         code = oauth.mock_code(
@@ -271,21 +274,21 @@ class LoginTests(ExternalSigninCase):
     def test_inactive_account_answers_like_an_unlinked_one(self):
         self.account.status = "pending_verification"
         location = self.callback(self.start_login(), code=f"mock.{OK_UID}")
-        self.assertEqual(self.fragment(location), {"oauth": "not_linked"})
+        self.assertEqual(self.fragment(location), {"oauth": "not_linked", "provider": "ok"})
         self.assertFalse(self.sessions_in_redis())
 
     def test_denied_at_ok(self):
         location = self.callback(self.start_login(), error="access_denied")
-        self.assertEqual(self.fragment(location), {"oauth": "cancelled"})
+        self.assertEqual(self.fragment(location), {"oauth": "cancelled", "provider": "ok"})
 
     def test_bad_code_is_an_error(self):
         location = self.callback(self.start_login(), code="forged")
-        self.assertEqual(self.fragment(location), {"oauth": "error"})
+        self.assertEqual(self.fragment(location), {"oauth": "error", "provider": "ok"})
 
     def test_locked_phone_gets_no_session(self):
         self.redis.store[f"auth:fail:{PHONE}"] = str(throttle.LOGIN_MAX_FAILURES + 1)
         location = self.callback(self.start_login(), code=f"mock.{OK_UID}")
-        self.assertEqual(self.fragment(location), {"oauth": "locked"})
+        self.assertEqual(self.fragment(location), {"oauth": "locked", "provider": "ok"})
         self.assertEqual(self.outbox(), [])
         self.assertFalse(self.sessions_in_redis())
 
@@ -302,7 +305,7 @@ class LinkTests(ExternalSigninCase):
         sid, state = self.start_link()
         self.assertNotIn(sid, self.redis.store[f"auth_oauth:{state}"])
         location = self.callback(state, code="mock.777", session_id=sid)
-        self.assertEqual((location.path, location.query), ("/profile", "oauth=linked"))
+        self.assertEqual((location.path, location.query), ("/profile", "oauth=linked&provider=ok"))
         [identity] = self.oauth_db.added
         self.assertEqual(
             (str(identity.user_id), identity.provider, identity.provider_subject),
@@ -316,13 +319,14 @@ class LinkTests(ExternalSigninCase):
         for session_id in (None, other):
             sid, state = self.start_link()
             location = self.callback(state, code="mock.777", session_id=session_id)
-            self.assertEqual(location.query, "oauth=error")
+            self.assertEqual(location.query, "oauth=error&provider=ok")
         self.assertEqual(self.oauth_db.added, [])
 
     def test_link_refused_after_sign_out(self):
         sid, state = self.start_link()
         run(sessions.destroy(sid, USER_ID))
-        self.assertEqual(self.callback(state, code="mock.777", session_id=sid).query, "oauth=error")
+        location = self.callback(state, code="mock.777", session_id=sid)
+        self.assertEqual(location.query, "oauth=error&provider=ok")
 
     def test_ok_account_already_used_by_someone_else(self):
         sid, state = self.start_link()
@@ -330,7 +334,7 @@ class LinkTests(ExternalSigninCase):
             "INSERT", {}, Exception('violates unique constraint "user_identities_subject_unique"')
         )
         location = self.callback(state, code="mock.777", session_id=sid)
-        self.assertEqual(location.query, "oauth=taken")
+        self.assertEqual(location.query, "oauth=taken&provider=ok")
         self.assertTrue(self.oauth_db.rolled_back)
 
     def test_link_state_cannot_finish_a_login(self):
@@ -342,22 +346,22 @@ class LinkTests(ExternalSigninCase):
 
 class DevPageTests(ExternalSigninCase):
     def test_mock_consent_page_and_decisions(self):
-        page = run(oauth_router.mock_authorize(state='"><script>'))
+        page = run(oauth_router.mock_authorize("ok", state='"><script>'))
         self.assertNotIn('"><script>', page.body.decode())
         allow = run(oauth_router.mock_authorize(
-            state="s", uid="42", decision="allow", first_name="Ana", last_name="Lupu", birthday="bad",
+            "ok", state="s", uid="42", decision="allow", first_name="Ana", last_name="Lupu", birthday="bad",
         ))
         query = parse_qs(urlsplit(allow.headers["location"]).query)
         self.assertEqual(query["state"], ["s"])
         profile = run(oauth.MockOkProvider().fetch_profile(None, query["code"][0]))
         self.assertEqual(profile, oauth.ExternalProfile("42", "Ana", "Lupu", None))
-        deny = run(oauth_router.mock_authorize(state="s", uid="42", decision="deny"))
+        deny = run(oauth_router.mock_authorize("ok", state="s", uid="42", decision="deny"))
         self.assertIn("error=access_denied", deny.headers["location"])
 
     def test_mock_consent_page_hidden_in_live_mode(self):
         os.environ["OK_PROVIDER"] = "live"
         with self.assertRaises(HTTPException):
-            run(oauth_router.mock_authorize(state="s"))
+            run(oauth_router.mock_authorize("ok", state="s"))
 
 
 class SignupWithOkCase(ExternalSigninCase):

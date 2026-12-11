@@ -1,4 +1,4 @@
-// External sign-in providers (OK.ru) and the accounts linked to them.
+// External sign-in providers (OK.ru, Google) and the accounts linked to them.
 // Signing in with a provider is a full-page redirect (`externalLoginUrl`), not a
 // fetch: the browser goes to the provider and comes back to /login with either a
 // code challenge or a result word in the URL fragment (see readLoginReturn).
@@ -12,7 +12,18 @@ const BASE_URL: string =
 
 const IS_MOCK = import.meta.env.MODE === 'mock';
 
-export type Provider = 'ok';
+export type Provider = 'ok' | 'google';
+
+const PROVIDERS: readonly Provider[] = ['ok', 'google'];
+
+export const asProvider = (value: string | null): Provider | null =>
+  PROVIDERS.includes(value as Provider) ? (value as Provider) : null;
+
+/** How a provider is named in messages and on its button (not translated). */
+export const PROVIDER_NAMES: Record<Provider, string> = {
+  ok: 'OK',
+  google: 'Google',
+};
 
 export interface LinkedIdentity {
   provider: Provider;
@@ -65,11 +76,13 @@ export function externalLoginUrl(provider: Provider): string {
 
 /**
  * What the provider round trip left in /login's fragment: a challenge to finish
- * with the emailed code, or a result word to explain why it stopped.
+ * with the emailed code, or a result word to explain why it stopped, and which
+ * provider it was about.
  */
 export function readLoginReturn(hash: string): {
   challenge: Challenge | null;
   result: ExternalResult | null;
+  provider: Provider | null;
 } {
   const params = new URLSearchParams(hash.replace(/^#/, ''));
   const challengeId = params.get('challenge');
@@ -78,13 +91,24 @@ export function readLoginReturn(hash: string): {
       ? { challengeId, expiresIn: 300, sentTo: params.get('sent_to') }
       : null,
     result: asExternalResult(params.get('oauth')),
+    provider: asProvider(params.get('provider')),
   };
 }
 
-/** The pending "sign up with OK" token the callback left in /signup's fragment. */
-export function readSignupReturn(hash: string): string | null {
-  const token = new URLSearchParams(hash.replace(/^#/, '')).get('oauth_signup');
-  return token && /^[A-Za-z0-9_-]{20,64}$/.test(token) ? token : null;
+/**
+ * The pending "sign up with <provider>" token the callback left in /signup's
+ * fragment, and the provider it came from.
+ */
+export function readSignupReturn(hash: string): {
+  token: string | null;
+  provider: Provider | null;
+} {
+  const params = new URLSearchParams(hash.replace(/^#/, ''));
+  const token = params.get('oauth_signup');
+  return {
+    token: token && /^[A-Za-z0-9_-]{20,64}$/.test(token) ? token : null,
+    provider: asProvider(params.get('provider')),
+  };
 }
 
 /** What the provider shared, to pre-fill the sign-up form. */
@@ -121,7 +145,7 @@ export const identityApi = {
   async providers(): Promise<Provider[]> {
     if (IS_MOCK) return [];
     const res = await request<{ providers: string[] }>('/auth/oauth/providers');
-    return res.providers.filter((p): p is Provider => p === 'ok');
+    return res.providers.filter((p): p is Provider => asProvider(p) !== null);
   },
 
   async list(): Promise<LinkedIdentity[]> {

@@ -48,13 +48,13 @@ backend code (`backend/app/documents/*`, `backend/app/caregivers/*`,
 | `POST` | `/api/v1/exports` | Request a PDF/JSON export of the open vault | `202` `ExportResponse` |
 | `GET` | `/api/v1/exports` | Recent exports of the open vault, newest first | `200` `ExportResponse[]` |
 | `GET` | `/api/v1/exports/{export_id}/file` | Download a ready export (30-minute window) | `200` file bytes |
-| `GET` | `/api/v1/auth/oauth/providers` | External sign-in providers offered (`["ok"]`) | `200` `{ "providers": [...] }` |
-| `GET` | `/api/v1/auth/oauth/ok/login` | Start *Sign in with OK* (browser navigation) | `302` to OK |
-| `GET` | `/api/v1/auth/oauth/ok/callback` | OK's redirect target, for linking and signing in | `302` to the app |
-| `GET` | `/api/v1/auth/oauth/signup/{token}` | Pre-fill for a sign-up started with OK | `200` `{ "first_name", "last_name", "date_of_birth" }` |
-| `POST` | `/api/v1/auth/identities/ok/link` | Start linking OK to my account | `200` `{ "authorize_url": "..." }` |
+| `GET` | `/api/v1/auth/oauth/providers` | External sign-in providers offered (e.g. `["ok", "google"]`) | `200` `{ "providers": [...] }` |
+| `GET` | `/api/v1/auth/oauth/{provider}/login` | Start *Sign in with OK / Google* (browser navigation) | `302` to the provider |
+| `GET` | `/api/v1/auth/oauth/{provider}/callback` | The provider's redirect target, for linking and signing in | `302` to the app (`provider` in the fragment or query) |
+| `GET` | `/api/v1/auth/oauth/signup/{token}` | Pre-fill for a sign-up started with a provider | `200` `{ "provider", "first_name", "last_name", "date_of_birth" }` |
+| `POST` | `/api/v1/auth/identities/{provider}/link` | Start linking a provider to my account | `200` `{ "authorize_url": "..." }` |
 | `GET` | `/api/v1/auth/identities` | My linked providers | `200` `[{ "provider", "linked_at" }]` |
-| `DELETE` | `/api/v1/auth/identities/ok` | Unlink OK | `204` |
+| `DELETE` | `/api/v1/auth/identities/{provider}` | Unlink a provider | `204` |
 | `GET` | `/health` | Liveness probe | `200` `{ "status": "ok" }` |
 
 ### Whose vault — taken from the session, never from the URL
